@@ -13,7 +13,7 @@ def date_string(days_from_now):
     )
 
 
-def run_tests():
+def test_staff_filters():
     with tempfile.TemporaryDirectory() as temp_dir:
         database_path = os.path.join(temp_dir, "staff_test.sqlite3")
 
@@ -160,7 +160,3 @@ def run_tests():
         print("PASS: Guest access is redirected to login.")
 
         print("\nALL STAFF FILTER TESTS PASSED.")
-
-
-if __name__ == "__main__":
-    run_tests()

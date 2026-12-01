@@ -134,7 +134,11 @@ def login():
             "success"
         )
 
-        return redirect(url_for("home"))
+        # Redirect each role to its own homepage.
+        if user["role"] == "staff":
+            return redirect(url_for("staff.dashboard"))
+
+        return redirect(url_for("reviews.my_flights"))
 
     return render_template("auth/login.html")
 

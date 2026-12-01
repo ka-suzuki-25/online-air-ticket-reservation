@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from app.reservation import create_app
 
 
-def run_tests():
+def test_spending_features():
     today = date.today()
 
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -152,7 +152,3 @@ def run_tests():
         print("PASS: Staff cannot access the customer spending dashboard.")
 
         print("\nALL SPENDING TESTS PASSED.")
-
-
-if __name__ == "__main__":
-    run_tests()
