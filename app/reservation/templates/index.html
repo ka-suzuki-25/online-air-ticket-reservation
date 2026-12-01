@@ -45,6 +45,14 @@ Aurelia Airways | Discover Your Journey
     <form class="flight-search" id="flightSearchForm">
 
         <div class="field">
+            <label for="trip-type">TRIP TYPE</label>
+            <select id="trip-type" name="trip_type">
+                <option value="one_way">One-way</option>
+                <option value="round_trip">Round-trip</option>
+            </select>
+        </div>
+
+        <div class="field">
             <label for="departure">FROM</label>
             <input
                 type="text"
@@ -73,6 +81,16 @@ Aurelia Airways | Discover Your Journey
                 id="travel-date"
                 name="travel_date"
                 required
+            >
+        </div>
+
+        <div class="field" id="return-date-field" hidden>
+            <label for="return-date">RETURN DATE</label>
+            <input
+                type="date"
+                id="return-date"
+                name="return_date"
+                disabled
             >
         </div>
 

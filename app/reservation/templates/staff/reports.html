@@ -1,0 +1,145 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="form-page">
+
+    <h1>Ticket Sales and Revenue Reports</h1>
+
+    <p>
+        Airline:
+        <strong>{{ airline }}</strong>
+    </p>
+
+    <hr>
+
+    <h2>Custom Date Range Report</h2>
+
+    <form method="GET" action="{{ url_for('staff.ticket_reports') }}">
+
+        <label for="start_date">Start Date</label>
+        <input
+            type="date"
+            id="start_date"
+            name="start_date"
+            value="{{ start_date }}"
+            max="{{ today }}"
+            required
+        >
+
+        <label for="end_date">End Date</label>
+        <input
+            type="date"
+            id="end_date"
+            name="end_date"
+            value="{{ end_date }}"
+            max="{{ today }}"
+            required
+        >
+
+        <button type="submit">Generate Report</button>
+
+    </form>
+
+    {% if date_error %}
+        <p class="error">{{ date_error }}</p>
+    {% endif %}
+
+    {% if custom_report %}
+        <h3>Custom Report Results</h3>
+
+        <p>
+            Tickets Sold:
+            <strong>{{ custom_report["ticket_count"] }}</strong>
+        </p>
+
+        <p>
+            Total Revenue:
+            <strong>${{ "%.2f"|format(custom_report["revenue"]) }}</strong>
+        </p>
+    {% endif %}
+
+    <hr>
+
+    <h2>Ticket Sales Summary</h2>
+
+    <div class="staff-dashboard-links">
+
+        <div class="flight-rating-card">
+            <h3>Last Calendar Month</h3>
+
+            <p>
+                Tickets Sold:
+                <strong>{{ last_month["ticket_count"] }}</strong>
+            </p>
+
+            <p>
+                Revenue:
+                <strong>${{ "%.2f"|format(last_month["revenue"]) }}</strong>
+            </p>
+        </div>
+
+        <div class="flight-rating-card">
+            <h3>Previous 12 Months</h3>
+
+            <p>
+                Tickets Sold:
+                <strong>{{ last_year["ticket_count"] }}</strong>
+            </p>
+
+            <p>
+                Revenue:
+                <strong>${{ "%.2f"|format(last_year["revenue"]) }}</strong>
+            </p>
+        </div>
+
+    </div>
+
+    <hr>
+
+    <h2>Month-wise Ticket Sales</h2>
+
+    {% if monthly_sales %}
+
+        <div style="overflow-x: auto;">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Tickets Sold</th>
+                        <th>Revenue</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in monthly_sales %}
+                        <tr>
+                            <td>{{ item["month"] }}</td>
+
+                            <td>{{ item["ticket_count"] }}</td>
+
+                            <td>
+                                ${{ "%.2f"|format(item["revenue"]) }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <p>No ticket sales are available for this period.</p>
+
+    {% endif %}
+
+    <hr>
+
+    <a href="{{ url_for('staff.dashboard') }}">
+        Back to Staff Dashboard
+    </a>
+
+</div>
+{% endblock %}

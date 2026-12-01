@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Staff Dashboard | Aurelia Airways{% endblock %}
+
+{% block content %}
+
+<section class="form-page">
+
+    <div class="form-heading">
+        <p class="eyebrow">AIRLINE STAFF PORTAL</p>
+        <h1>Staff Dashboard</h1>
+        <p>
+            Welcome, {{ staff_name }}.
+            Here are the upcoming flights for {{ airline }}.
+        </p>
+        <p>
+            Showing flights departing within the next 30 days.
+        </p>
+    </div>
+
+    <div class="staff-dashboard-links">
+        <a href="{{ url_for('staff.flight_ratings') }}">
+            View Flight Ratings and Reviews
+        </a>
+
+        <a href="{{ url_for('staff.frequent_customers') }}">
+            View Frequent Customers
+        </a>
+        <a href="{{ url_for('staff.customer_flights') }}">
+            View Customer Flight History
+        </a>
+
+<a href="{{ url_for('staff.ticket_reports') }}">
+    Ticket Sales and Revenue Reports
+</a>
+
+    </div>
+
+    {% if flights %}
+
+        {% for flight in flights %}
+
+            <article class="flight-rating-card">
+
+                <div class="flight-rating-header">
+
+                    <div>
+                        <p class="eyebrow">{{ flight.airline_name }}</p>
+
+                        <h2>{{ flight.flight_number }}</h2>
+
+                        <p>
+                            {{ flight.dep_airport }}
+                            → {{ flight.arr_airport }}
+                        </p>
+
+                        <p>
+                            Departure: {{ flight.dep_datetime }}
+                        </p>
+
+                        <p>
+                            Arrival: {{ flight.arr_datetime }}
+                        </p>
+                    </div>
+
+                    <div class="flight-rating-summary">
+                        <h2>{{ flight.status|replace("-", " ")|title }}</h2>
+                        <p>Flight status</p>
+                    </div>
+
+                </div>
+
+                <div class="flight-review-list">
+
+                    <p>
+                        <strong>Airplane:</strong>
+                        {{ flight.airplane_id or "Not assigned" }}
+                    </p>
+
+                    <p>
+                        <strong>Booked seats:</strong>
+                        {{ flight.booked_seats }}
+                    </p>
+
+                    <p>
+                        <strong>Airplane capacity:</strong>
+                        {{ flight.capacity if flight.capacity is not none else "Not available" }}
+                    </p>
+
+                    <p>
+                        <strong>Base ticket price:</strong>
+                        ${{ "%.2f"|format(flight.base_price) }}
+                    </p>
+
+                    {% if flight.capacity is not none %}
+                        <p>
+                            <strong>Remaining seats:</strong>
+                            {{ [flight.capacity - flight.booked_seats, 0]|max }}
+                        </p>
+                    {% endif %}
+
+                </div>
+
+            </article>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty-reviews">
+            <h2>No upcoming flights</h2>
+            <p>
+                No non-cancelled flights for {{ airline }}
+                are scheduled within the next 30 days.
+            </p>
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

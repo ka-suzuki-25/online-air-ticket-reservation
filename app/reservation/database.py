@@ -9,7 +9,7 @@ def get_db():
     """Get the SQLite database connection for the current request."""
 
     if "db" not in g:
-        database_path = os.path.join(
+        database_path = current_app.config.get("DATABASE") or os.path.join(
             current_app.instance_path,
             "users.sqlite3"
         )
@@ -33,12 +33,12 @@ def close_db(error=None):
 def init_db(app):
     """Create database tables and apply safe database migrations."""
 
-    database_path = os.path.join(
+    database_path = app.config.get("DATABASE") or os.path.join(
         app.instance_path,
         "users.sqlite3"
     )
 
-    os.makedirs(app.instance_path, exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(database_path)), exist_ok=True)
 
     connection = sqlite3.connect(database_path)
     # IMPORTANT: Allows database rows to be accessed by column name.
@@ -213,6 +213,32 @@ def init_db(app):
                     ),
 
                 CHECK (rating BETWEEN 1 AND 5)
+            )
+        """)
+
+        # ==============================================
+        # AIRPLANES TABLE
+        # ==============================================
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS airplanes (
+                airline_name TEXT NOT NULL,
+                airplane_id TEXT NOT NULL,
+                capacity INTEGER NOT NULL CHECK (capacity > 0),
+                PRIMARY KEY (airline_name, airplane_id)
+            )
+        """)
+
+        # ==============================================
+        # AIRPORTS TABLE
+        # ==============================================
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS airports (
+                airport_code TEXT PRIMARY KEY,
+                airport_name TEXT NOT NULL,
+                airport_city TEXT NOT NULL,
+                airport_country TEXT NOT NULL
             )
         """)
 

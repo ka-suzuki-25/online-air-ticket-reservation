@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Flight Management | Aurelia Airways{% endblock %}
+
+{% block content %}
+
+<section class="form-page">
+
+    <div class="form-heading">
+        <p class="eyebrow">AIRLINE STAFF PORTAL</p>
+        <h1>Flight Management</h1>
+        <p>Welcome, {{ staff_name }}. Manage flights for {{ airline }}.</p>
+    </div>
+
+    <div class="staff-dashboard-links">
+        <a href="{{ url_for('staff.dashboard') }}">Staff Dashboard</a>
+        <a href="{{ url_for('staff.flight_ratings') }}">Flight Ratings</a>
+    </div>
+
+    <article class="flight-rating-card">
+        <h2>Create a New Flight</h2>
+
+        {% if not airports %}
+            <p>No airports are registered yet. An administrator must add airports first.</p>
+        {% elif not airplanes %}
+            <p>No airplanes are registered for {{ airline }}. Add an airplane before creating a flight.</p>
+        {% else %}
+
+        <form method="POST" action="{{ url_for('staff.manage_flights') }}">
+
+            <label for="flight_number">Flight Number</label>
+            <input id="flight_number" name="flight_number" type="text"
+                   maxlength="30" required>
+
+            <label for="dep_airport">Departure Airport</label>
+            <select id="dep_airport" name="dep_airport" required>
+                <option value="">Select departure airport</option>
+                {% for airport in airports %}
+                    <option value="{{ airport.airport_code }}">
+                        {{ airport.airport_code }} — {{ airport.airport_name }},
+                        {{ airport.airport_city }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <label for="arr_airport">Arrival Airport</label>
+            <select id="arr_airport" name="arr_airport" required>
+                <option value="">Select arrival airport</option>
+                {% for airport in airports %}
+                    <option value="{{ airport.airport_code }}">
+                        {{ airport.airport_code }} — {{ airport.airport_name }},
+                        {{ airport.airport_city }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <label for="dep_datetime">Departure Date and Time</label>
+            <input id="dep_datetime" name="dep_datetime"
+                   type="datetime-local" required>
+
+            <label for="arr_datetime">Arrival Date and Time</label>
+            <input id="arr_datetime" name="arr_datetime"
+                   type="datetime-local" required>
+
+            <label for="airplane_id">Airplane</label>
+            <select id="airplane_id" name="airplane_id" required>
+                <option value="">Select airplane</option>
+                {% for airplane in airplanes %}
+                    <option value="{{ airplane.airplane_id }}">
+                        {{ airplane.airplane_id }} — Capacity: {{ airplane.capacity }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <label for="base_price">Base Ticket Price ($)</label>
+            <input id="base_price" name="base_price"
+                   type="number" min="0" max="1000000"
+                   step="0.01" required>
+
+            <button type="submit">Create Flight</button>
+        </form>
+
+        {% endif %}
+    </article>
+
+    <div class="form-heading">
+        <h2>Upcoming Flights</h2>
+        <p>Only flights belonging to {{ airline }} are displayed.</p>
+    </div>
+
+    {% if flights %}
+        {% for flight in flights %}
+            <article class="flight-rating-card">
+
+                <div class="flight-rating-header">
+                    <div>
+                        <p class="eyebrow">{{ airline }}</p>
+                        <h2>{{ flight.flight_number }}</h2>
+                        <p>{{ flight.dep_airport }} → {{ flight.arr_airport }}</p>
+                        <p>Departure: {{ flight.dep_datetime }}</p>
+                        <p>Arrival: {{ flight.arr_datetime }}</p>
+                        <p>Airplane: {{ flight.airplane_id or "Not assigned" }}</p>
+                    </div>
+
+                    <div class="flight-rating-summary">
+                        <h2>{{ flight.status|replace("-", " ")|title }}</h2>
+                        <p>Current status</p>
+                    </div>
+                </div>
+
+                <div class="staff-dashboard-links">
+                    <a href="{{ url_for('staff.flight_customers',
+                                        flight_number=flight.flight_number,
+                                        dep_datetime=flight.dep_datetime) }}">
+                        View Passengers
+                    </a>
+                </div>
+
+                <form method="POST"
+                      action="{{ url_for('staff.update_flight_status') }}">
+
+                    <input type="hidden" name="flight_number"
+                           value="{{ flight.flight_number }}">
+
+                    <input type="hidden" name="dep_datetime"
+                           value="{{ flight.dep_datetime }}">
+
+                    <label for="status-{{ loop.index }}">Update Flight Status</label>
+
+                    <select id="status-{{ loop.index }}" name="status" required>
+                        <option value="upcoming"
+                            {% if flight.status == "upcoming" %}selected{% endif %}>
+                            Upcoming
+                        </option>
+                        <option value="in-progress"
+                            {% if flight.status == "in-progress" %}selected{% endif %}>
+                            In Progress
+                        </option>
+                        <option value="completed"
+                            {% if flight.status == "completed" %}selected{% endif %}>
+                            Completed
+                        </option>
+                        <option value="cancelled"
+                            {% if flight.status == "cancelled" %}selected{% endif %}>
+                            Cancelled
+                        </option>
+                    </select>
+
+                    <button type="submit">Update Status</button>
+                </form>
+
+            </article>
+        {% endfor %}
+    {% else %}
+        <div class="empty-reviews">
+            <h2>No upcoming flights</h2>
+            <p>There are currently no upcoming flights for {{ airline }}.</p>
+        </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

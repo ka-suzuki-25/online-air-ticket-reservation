@@ -1,0 +1,157 @@
+
+{% extends "base.html" %}
+
+{% block title %}Customer Flight History | Aurelia Airways{% endblock %}
+
+{% block content %}
+
+<section class="form-page">
+
+    <div class="form-heading">
+        <p class="eyebrow">AIRLINE STAFF PORTAL</p>
+        <h1>Customer Flight History</h1>
+        <p>
+            View a customer's completed flights with {{ airline }}.
+        </p>
+    </div>
+
+    <div class="staff-dashboard-links">
+        <a href="{{ url_for('staff.dashboard') }}">
+            Back to Staff Dashboard
+        </a>
+        <a href="{{ url_for('staff.frequent_customers') }}">
+            View Frequent Customers
+        </a>
+    </div>
+
+    <article class="flight-rating-card">
+        <form method="GET" action="{{ url_for('staff.customer_flights') }}">
+
+            <label for="email">Customer email address</label>
+
+            <input
+                type="email"
+                id="email"
+                name="email"
+                value="{{ customer_email }}"
+                maxlength="254"
+                placeholder="customer@example.com"
+                required
+            >
+
+            <button type="submit">Search Customer Flights</button>
+
+        </form>
+    </article>
+
+    {% if customer_email %}
+
+        {% if customer %}
+
+            <div class="form-heading">
+                <h2>
+                    {{ customer.first_name }} {{ customer.last_name }}
+                </h2>
+                <p>{{ customer.email }}</p>
+                <p>Airline: {{ airline }}</p>
+            </div>
+
+            {% if flights %}
+
+                <div class="flight-review-list">
+
+                    <p>
+                        <strong>Total completed flights with {{ airline }}:</strong>
+                        {{ flights|length }}
+                    </p>
+
+                    {% for flight in flights %}
+
+                        <article class="flight-rating-card">
+
+                            <div class="flight-rating-header">
+
+                                <div>
+                                    <p class="eyebrow">
+                                        {{ flight.airline_name }}
+                                    </p>
+
+                                    <h2>{{ flight.flight_number }}</h2>
+
+                                    <p>
+                                        {{ flight.dep_airport }}
+                                        → {{ flight.arr_airport }}
+                                    </p>
+                                </div>
+
+                                <div class="flight-rating-summary">
+                                    <h2>
+                                        {{ flight.status|replace("-", " ")|title }}
+                                    </h2>
+                                    <p>Flight status</p>
+                                </div>
+
+                            </div>
+
+                            <div class="flight-review-list">
+
+                                <p>
+                                    <strong>Departure:</strong>
+                                    {{ flight.dep_datetime }}
+                                </p>
+
+                                <p>
+                                    <strong>Arrival:</strong>
+                                    {{ flight.arr_datetime }}
+                                </p>
+
+                                <p>
+                                    <strong>Ticket ID:</strong>
+                                    {{ flight.ticket_id }}
+                                </p>
+
+                                <p>
+                                    <strong>Purchase date:</strong>
+                                    {{ flight.purchased_at }}
+                                </p>
+
+                                <p>
+                                    <strong>Ticket price:</strong>
+                                    ${{ "%.2f"|format(flight.sold_price) }}
+                                </p>
+
+                            </div>
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="empty-reviews">
+                    <h2>No completed flights found</h2>
+                    <p>
+                        This customer has no completed flights with {{ airline }}.
+                    </p>
+                </div>
+
+            {% endif %}
+
+        {% else %}
+
+            <div class="empty-reviews">
+                <h2>Customer not found</h2>
+                <p>
+                    No customer account matches the entered email address.
+                </p>
+            </div>
+
+        {% endif %}
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

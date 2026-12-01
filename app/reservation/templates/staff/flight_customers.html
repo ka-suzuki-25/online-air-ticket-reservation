@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Flight Passengers | Aurelia Airways{% endblock %}
+
+{% block content %}
+
+<section class="form-page">
+
+    <div class="form-heading">
+        <p class="eyebrow">AIRLINE STAFF PORTAL</p>
+        <h1>Flight Passengers</h1>
+        <p>Passenger list for {{ airline }}.</p>
+    </div>
+
+    <article class="flight-rating-card">
+        <h2>{{ flight.flight_number }}</h2>
+        <p>{{ flight.dep_airport }} → {{ flight.arr_airport }}</p>
+        <p><strong>Departure:</strong> {{ flight.dep_datetime }}</p>
+        <p><strong>Arrival:</strong> {{ flight.arr_datetime }}</p>
+        <p><strong>Status:</strong> {{ flight.status|replace("-", " ")|title }}</p>
+        <p><strong>Total passengers:</strong> {{ customers|length }}</p>
+    </article>
+
+    <h2>Passenger Details</h2>
+
+    {% if customers %}
+        {% for customer in customers %}
+            <article class="flight-rating-card">
+                <h3>
+                    {{ customer.first_name or "Name unavailable" }}
+                    {{ customer.last_name or "" }}
+                </h3>
+
+                <p><strong>Email:</strong> {{ customer.customer_email }}</p>
+                <p><strong>Ticket ID:</strong> {{ customer.ticket_id }}</p>
+                <p><strong>Ticket price:</strong> ${{ "%.2f"|format(customer.sold_price) }}</p>
+                <p><strong>Purchased:</strong> {{ customer.purchased_at or "Not available" }}</p>
+            </article>
+        {% endfor %}
+    {% else %}
+        <div class="empty-reviews">
+            <h2>No passengers yet</h2>
+            <p>No tickets have been purchased for this flight.</p>
+        </div>
+    {% endif %}
+
+    <div class="staff-dashboard-links">
+        <a href="{{ url_for('staff.manage_flights') }}">Back to Flight Management</a>
+        <a href="{{ url_for('staff.dashboard') }}">Staff Dashboard</a>
+    </div>
+
+</section>
+
+{% endblock %}

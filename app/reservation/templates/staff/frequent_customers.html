@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Frequent Customers | Aurelia Airways{% endblock %}
+
+{% block content %}
+
+<section class="form-page">
+
+    <div class="form-heading">
+        <p class="eyebrow">AIRLINE STAFF PORTAL</p>
+        <h1>Frequent Customers</h1>
+        <p>
+           Customers who purchased tickets for {{ airline }},
+ranked by purchases in the last 12 months.
+        </p>
+    </div>
+
+    <div class="staff-dashboard-links">
+        <a href="{{ url_for('staff.dashboard') }}">
+            Back to Staff Dashboard
+        </a>
+    </div>
+
+    {% if customers %}
+
+        <div class="flight-review-list">
+
+            <p><strong>Total frequent customers:</strong> {{ customers|length }}</p>
+
+            {% for customer in customers %}
+
+                <article class="flight-rating-card">
+
+                    <div class="flight-rating-header">
+                        <div>
+                            <p class="eyebrow">CUSTOMER {{ loop.index }}</p>
+                            <h2>
+                                {{ customer.first_name }}
+                                {{ customer.last_name }}
+                            </h2>
+                            <p>{{ customer.email }}</p>
+                        </div>
+
+                        <div class="flight-rating-summary">
+                            <h2>{{ customer.ticket_count }}</h2>
+                            <p>Tickets purchased</p>
+                        </div>
+                    </div>
+
+                    <div class="flight-review-list">
+                        <p>
+                            <strong>Most recent purchase:</strong>
+                            {{ customer.latest_purchase or "Not available" }}
+                        </p>
+                    </div>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="empty-reviews">
+            <h2>No customer purchases yet</h2>
+            <p>
+                No customers have purchased tickets for {{ airline }}.
+            </p>
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

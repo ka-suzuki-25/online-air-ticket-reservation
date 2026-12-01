@@ -1,0 +1,338 @@
+
+import uuid
+
+from flask import (
+    Blueprint, render_template, request,
+    redirect, url_for, flash, session
+)
+from ..database import get_db
+
+
+flights_bp = Blueprint("flights", __name__)
+
+
+def find_flights(db, departure, arrival, travel_date):
+    """
+    Find future flights using airport codes, airport names,
+    or departure and arrival city names.
+    """
+
+    return db.execute(
+        """
+        SELECT
+            f.airline_name,
+            f.flight_number,
+            f.dep_datetime,
+            f.dep_airport,
+            f.arr_airport,
+            f.arr_datetime,
+            f.status,
+            f.base_price
+        FROM flights AS f
+        LEFT JOIN airports AS dep
+            ON LOWER(dep.airport_code) = LOWER(f.dep_airport)
+        LEFT JOIN airports AS arr
+            ON LOWER(arr.airport_code) = LOWER(f.arr_airport)
+        WHERE (
+                LOWER(f.dep_airport) LIKE LOWER(?)
+                OR LOWER(COALESCE(dep.airport_name, '')) LIKE LOWER(?)
+                OR LOWER(COALESCE(dep.airport_city, '')) LIKE LOWER(?)
+              )
+          AND (
+                LOWER(f.arr_airport) LIKE LOWER(?)
+                OR LOWER(COALESCE(arr.airport_name, '')) LIKE LOWER(?)
+                OR LOWER(COALESCE(arr.airport_city, '')) LIKE LOWER(?)
+              )
+          AND DATE(f.dep_datetime) = DATE(?)
+          AND LOWER(f.status) != 'cancelled'
+          AND datetime(f.dep_datetime) >= CURRENT_TIMESTAMP
+        ORDER BY datetime(f.dep_datetime)
+        """,
+        (
+            f"%{departure}%",
+            f"%{departure}%",
+            f"%{departure}%",
+            f"%{arrival}%",
+            f"%{arrival}%",
+            f"%{arrival}%",
+            travel_date
+        )
+    ).fetchall()
+
+
+@flights_bp.route("/flights/search", methods=["GET"])
+def search_flights():
+    departure = request.args.get("departure", "").strip()
+    arrival = request.args.get("arrival", "").strip()
+    travel_date = request.args.get("travel_date", "").strip()
+    trip_type = request.args.get("trip_type", "one_way").strip().lower()
+    return_date = request.args.get("return_date", "").strip()
+
+    results = []
+    return_results = []
+    searched = False
+    error = None
+
+    if departure or arrival or travel_date:
+        searched = True
+
+        if trip_type not in ("one_way", "round_trip"):
+            error = "Please select a valid trip type."
+        elif not departure or not arrival or not travel_date:
+            error = "Please provide a departure, destination, and travel date."
+        elif departure.casefold() == arrival.casefold():
+            error = "Departure and destination must be different."
+        elif trip_type == "round_trip" and not return_date:
+            error = "Please provide a return date for a round trip."
+        elif trip_type == "round_trip" and return_date <= travel_date:
+            error = "The return date must be after the departure date."
+        else:
+            db = get_db()
+
+            results = find_flights(
+                db, departure, arrival, travel_date
+            )
+
+            if trip_type == "round_trip":
+                return_results = find_flights(
+                    db, arrival, departure, return_date
+                )
+
+    return render_template(
+        "flights/search_results.html",
+        results=results,
+        return_results=return_results,
+        departure=departure,
+        arrival=arrival,
+        travel_date=travel_date,
+        trip_type=trip_type,
+        return_date=return_date,
+        searched=searched,
+        error=error
+    )
+
+
+@flights_bp.route("/flight-status", methods=["GET"])
+def flight_status():
+    flight_number = request.args.get("flight_number", "").strip()
+    airline_name = request.args.get("airline_name", "").strip()
+    dep_date = request.args.get("dep_date", "").strip()
+
+    flight = None
+    searched = False
+    error = None
+
+    if flight_number or airline_name or dep_date:
+        searched = True
+
+        if not flight_number or not airline_name:
+            error = "Please enter both the airline name and flight number."
+        else:
+            db = get_db()
+
+            if dep_date:
+                flight = db.execute(
+                    """
+                    SELECT
+                        airline_name,
+                        flight_number,
+                        dep_datetime,
+                        dep_airport,
+                        arr_airport,
+                        arr_datetime,
+                        status
+                    FROM flights
+                    WHERE LOWER(airline_name) = LOWER(?)
+                      AND LOWER(flight_number) = LOWER(?)
+                      AND (
+                            DATE(dep_datetime) = DATE(?)
+                            OR DATE(arr_datetime) = DATE(?)
+                          )
+                    ORDER BY datetime(dep_datetime)
+                    LIMIT 1
+                    """,
+                    (airline_name, flight_number, dep_date, dep_date)
+                ).fetchone()
+            else:
+                flight = db.execute(
+                    """
+                    SELECT
+                        airline_name,
+                        flight_number,
+                        dep_datetime,
+                        dep_airport,
+                        arr_airport,
+                        arr_datetime,
+                        status
+                    FROM flights
+                    WHERE LOWER(airline_name) = LOWER(?)
+                      AND LOWER(flight_number) = LOWER(?)
+                    ORDER BY datetime(dep_datetime) DESC
+                    LIMIT 1
+                    """,
+                    (airline_name, flight_number)
+                ).fetchone()
+
+            if dep_date and flight is None:
+                error = "No matching flight was found for that arrival or departure date."
+
+    return render_template(
+        "flights/status.html",
+        flight=flight,
+        flight_number=flight_number,
+        airline_name=airline_name,
+        dep_date=dep_date,
+        searched=searched,
+        error=error
+    )
+
+
+@flights_bp.route("/flights/purchase", methods=["POST"])
+def purchase_ticket():
+    """Purchase a ticket after checking customer authorization and capacity."""
+
+    user_id = session.get("user_id")
+
+    if not user_id:
+        flash("Please sign in before purchasing a ticket.", "error")
+        return redirect(url_for("auth.login"))
+
+    db = get_db()
+
+    customer = db.execute(
+        "SELECT id, email, role FROM users WHERE id = ?",
+        (user_id,)
+    ).fetchone()
+
+    if customer is None or customer["role"] != "customer":
+        flash("Only registered customers can purchase tickets.", "error")
+        return redirect(url_for("home"))
+
+    airline_name = request.form.get("airline_name", "").strip()
+    flight_number = request.form.get("flight_number", "").strip()
+    dep_datetime = request.form.get("dep_datetime", "").strip()
+
+    if not airline_name or not flight_number or not dep_datetime:
+        flash("Invalid flight information.", "error")
+        return redirect(url_for("flights.search_flights"))
+
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        flight = db.execute(
+            """
+            SELECT
+                airline_name,
+                flight_number,
+                dep_datetime,
+                airplane_id,
+                status,
+                base_price
+            FROM flights
+            WHERE airline_name = ?
+              AND flight_number = ?
+              AND dep_datetime = ?
+            """,
+            (airline_name, flight_number, dep_datetime)
+        ).fetchone()
+
+        if flight is None:
+            db.rollback()
+            flash("The selected flight could not be found.", "error")
+            return redirect(url_for("flights.search_flights"))
+
+        if flight["status"] == "cancelled":
+            db.rollback()
+            flash("Tickets cannot be purchased for a cancelled flight.", "error")
+            return redirect(url_for("flights.search_flights"))
+
+        if db.execute(
+            "SELECT datetime(?) >= CURRENT_TIMESTAMP",
+            (flight["dep_datetime"],)
+        ).fetchone()[0] != 1:
+            db.rollback()
+            flash("Tickets cannot be purchased for a past flight.", "error")
+            return redirect(url_for("flights.search_flights"))
+
+        if not flight["airplane_id"]:
+            db.rollback()
+            flash("This flight does not have an assigned airplane.", "error")
+            return redirect(url_for("flights.search_flights"))
+
+        airplane = db.execute(
+            """
+            SELECT capacity
+            FROM airplanes
+            WHERE airline_name = ?
+              AND airplane_id = ?
+            """,
+            (flight["airline_name"], flight["airplane_id"])
+        ).fetchone()
+
+        if airplane is None:
+            db.rollback()
+            flash("The assigned airplane could not be found.", "error")
+            return redirect(url_for("flights.search_flights"))
+
+        capacity = airplane["capacity"]
+
+        booked = db.execute(
+            """
+            SELECT COUNT(*)
+            FROM tickets
+            WHERE airline_name = ?
+              AND flight_number = ?
+              AND dep_datetime = ?
+            """,
+            (airline_name, flight_number, dep_datetime)
+        ).fetchone()[0]
+
+        if booked >= capacity:
+            db.rollback()
+            flash("Sorry, this flight is fully booked.", "error")
+            return redirect(url_for("flights.search_flights"))
+
+        base_price = float(flight["base_price"])
+
+        if booked / capacity >= 0.60:
+            sold_price = round(base_price * 1.25, 2)
+        else:
+            sold_price = base_price
+
+        ticket_id = str(uuid.uuid4())
+
+        db.execute(
+            """
+            INSERT INTO tickets (
+                ticket_id,
+                airline_name,
+                flight_number,
+                dep_datetime,
+                customer_email,
+                sold_price
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                ticket_id,
+                airline_name,
+                flight_number,
+                dep_datetime,
+                customer["email"],
+                sold_price
+            )
+        )
+
+        db.commit()
+
+        flash(
+            f"Ticket purchased successfully! Ticket ID: {ticket_id}. "
+            f"Price: ${sold_price:.2f}",
+            "success"
+        )
+
+        return redirect(url_for("reviews.my_flights"))
+
+    except Exception:
+        db.rollback()
+        raise

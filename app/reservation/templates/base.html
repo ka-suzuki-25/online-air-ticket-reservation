@@ -54,8 +54,16 @@
                 About
             </a>
 
+            <a href="{{ url_for('flights.flight_status') }}">
+                Flight Status
+            </a>
+
             <!-- CUSTOMER NAVIGATION -->
             {% if session.get("user_role") == "customer" %}
+
+                <a href="{{ url_for('reviews.my_flights') }}">
+                    My Flights
+                </a>
 
                 <a href="{{ url_for('reviews.previous_flights') }}">
                     My Previous Flights
@@ -70,8 +78,31 @@
             <!-- STAFF NAVIGATION -->
             {% if session.get("user_role") == "staff" %}
 
+                <a href="{{ url_for('staff.dashboard') }}">
+                    Staff Dashboard
+                </a>
+
+                <a href="{{ url_for('staff.manage_flights') }}">
+                    Flight Management
+                </a>
+
+                <a href="{{ url_for('staff.manage_airplanes') }}">
+                    Airplane Management
+                </a>
+
+                <a href="{{ url_for('staff.manage_airports') }}">
+                    Airport Management
+                </a>
+
                 <a href="{{ url_for('staff.flight_ratings') }}">
                     Flight Ratings
+                </a>
+
+                <a href="{{ url_for('staff.frequent_customers') }}">
+                    Frequent Customers
+                </a>
+                <a href="{{ url_for('staff.customer_flights') }}">
+                    Customer Flight History
                 </a>
 
             {% endif %}
@@ -185,6 +216,10 @@
                 <!-- CUSTOMER FOOTER LINKS -->
                 {% if session.get("user_role") == "customer" %}
 
+                    <a href="{{ url_for('reviews.my_flights') }}">
+                        My Flights
+                    </a>
+
                     <a href="{{ url_for('reviews.previous_flights') }}">
                         My Previous Flights
                     </a>
@@ -198,6 +233,10 @@
 
                 <!-- STAFF FOOTER LINKS -->
                 {% if session.get("user_role") == "staff" %}
+
+                    <a href="{{ url_for('staff.dashboard') }}">
+                        Staff Dashboard
+                    </a>
 
                     <a href="{{ url_for('staff.flight_ratings') }}">
                         Flight Ratings

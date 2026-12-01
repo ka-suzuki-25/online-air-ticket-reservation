@@ -34,6 +34,10 @@ def create_app(test_config=None):
     from .routes.staff import staff_bp
     app.register_blueprint(staff_bp)
 
+    # Register public flight search and status routes.
+    from .routes.flights import flights_bp
+    app.register_blueprint(flights_bp)
+
     # Register customer spending routes.
     from .routes.spending import spending_bp
     app.register_blueprint(spending_bp)

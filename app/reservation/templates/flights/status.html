@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Flight Status | Aurelia Airways{% endblock %}
+
+{% block content %}
+<section class="search-section">
+    <div class="section-heading">
+        <p class="eyebrow">FLIGHT INFORMATION</p>
+        <h2>Check Flight Status</h2>
+        <p>Look up the latest status recorded for a flight.</p>
+    </div>
+
+    <form method="GET" action="{{ url_for('flights.flight_status') }}" class="flight-search">
+        <div class="field">
+            <label for="airline_name">AIRLINE</label>
+            <input id="airline_name" name="airline_name" value="{{ airline_name }}" placeholder="Airline name" required>
+        </div>
+        <div class="field">
+            <label for="flight_number">FLIGHT NUMBER</label>
+            <input id="flight_number" name="flight_number" value="{{ flight_number }}" placeholder="Flight number" required>
+        </div>
+        <div class="field">
+            <label for="dep_date">DEPARTURE DATE (OPTIONAL)</label>
+            <input type="date" id="dep_date" name="dep_date" value="{{ dep_date }}">
+        </div>
+        <button type="submit" class="primary-button search-button">Check Status</button>
+    </form>
+
+    {% if error %}
+        <p class="message">{{ error }}</p>
+    {% elif searched and flight %}
+        <article class="previous-flight-card">
+            <div class="flight-card-header">
+                <h2>{{ flight.airline_name }} — {{ flight.flight_number }}</h2>
+                <span class="flight-status">{{ flight.status }}</span>
+            </div>
+            <div class="flight-route">
+                <div>
+                    <h3>{{ flight.dep_airport }}</h3>
+                    <p>Departure: {{ flight.dep_datetime }}</p>
+                </div>
+                <div>
+                    <h3>{{ flight.arr_airport }}</h3>
+                    <p>Arrival: {{ flight.arr_datetime }}</p>
+                </div>
+            </div>
+        </article>
+    {% elif searched %}
+        <p class="no-flights-message">No flight matched those details.</p>
+    {% endif %}
+</section>
+{% endblock %}

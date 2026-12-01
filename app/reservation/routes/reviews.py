@@ -213,3 +213,114 @@ def submit_review():
         )
 
     return redirect(url_for("reviews.previous_flights"))
+
+@reviews_bp.route("/my-flights", methods=["GET"])
+def my_flights():
+    """Show the signed-in customer's future flight reservations."""
+
+    customer = get_logged_in_customer()
+
+    if customer is None:
+        flash("Please sign in to view your flights.", "error")
+        return redirect(url_for("auth.login"))
+
+    if customer["role"] != "customer":
+        flash("This page is available to customers only.", "error")
+        return redirect(url_for("home"))
+
+    db = get_db()
+
+    flights = db.execute(
+        """
+        SELECT
+            t.ticket_id,
+            t.sold_price,
+            t.purchased_at,
+            f.airline_name,
+            f.flight_number,
+            f.dep_datetime,
+            f.dep_airport,
+            f.arr_airport,
+            f.arr_datetime,
+            f.status
+        FROM tickets AS t
+        JOIN flights AS f
+          ON t.airline_name = f.airline_name
+         AND t.flight_number = f.flight_number
+         AND t.dep_datetime = f.dep_datetime
+        WHERE t.customer_email = ?
+          AND datetime(f.dep_datetime) > CURRENT_TIMESTAMP
+          AND LOWER(f.status) != 'cancelled'
+        ORDER BY datetime(f.dep_datetime) ASC
+        """,
+        (customer["email"],)
+    ).fetchall()
+
+    return render_template("reviews/my_flights.html", flights=flights)
+
+@reviews_bp.route("/cancel-ticket", methods=["POST"])
+def cancel_ticket():
+    """Cancel the customer's ticket only when departure is over 24 hours away."""
+
+    customer = get_logged_in_customer()
+
+    if customer is None:
+        flash("Please sign in to cancel a ticket.", "error")
+        return redirect(url_for("auth.login"))
+
+    if customer["role"] != "customer":
+        flash("Only customers can cancel tickets.", "error")
+        return redirect(url_for("home"))
+
+    ticket_id = request.form.get("ticket_id", "").strip()
+
+    if not ticket_id:
+        flash("Invalid ticket information.", "error")
+        return redirect(url_for("reviews.my_flights"))
+
+    db = get_db()
+
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        ticket = db.execute(
+            """
+            SELECT t.ticket_id
+            FROM tickets AS t
+            JOIN flights AS f
+              ON t.airline_name = f.airline_name
+             AND t.flight_number = f.flight_number
+             AND t.dep_datetime = f.dep_datetime
+            WHERE t.ticket_id = ?
+              AND t.customer_email = ?
+              AND datetime(f.dep_datetime) > datetime('now', '+24 hours')
+              AND LOWER(f.status) != 'cancelled'
+            """,
+            (ticket_id, customer["email"])
+        ).fetchone()
+
+        if ticket is None:
+            db.rollback()
+            flash(
+                "Ticket not found, not owned by you, or departure is within 24 hours.",
+                "error"
+            )
+            return redirect(url_for("reviews.my_flights"))
+
+        db.execute(
+            """
+            DELETE FROM tickets
+            WHERE ticket_id = ?
+              AND customer_email = ?
+            """,
+            (ticket_id, customer["email"])
+        )
+
+        db.commit()
+        flash("Your ticket has been cancelled successfully.", "success")
+
+    except Exception:
+        db.rollback()
+        raise
+
+    return redirect(url_for("reviews.my_flights"))

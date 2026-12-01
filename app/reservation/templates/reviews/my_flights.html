@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}My Flights | Aurelia Airways{% endblock %}
+
+{% block content %}
+<section class="search-section">
+    <div class="section-heading">
+        <p class="eyebrow">YOUR JOURNEY</p>
+        <h2>My Flights</h2>
+        <p>View your upcoming flight reservations.</p>
+    </div>
+
+    {% if flights %}
+        <h3>Upcoming Reservations ({{ flights|length }})</h3>
+
+        {% for flight in flights %}
+            <article class="previous-flight-card">
+                <div class="flight-card-header">
+                    <h2>{{ flight.airline_name }} — {{ flight.flight_number }}</h2>
+                    <span class="flight-status">{{ flight.status }}</span>
+                </div>
+
+                <div class="flight-route">
+                    <div>
+                        <strong>{{ flight.dep_airport }}</strong>
+                        <p>{{ flight.dep_datetime }}</p>
+                    </div>
+                    <div>
+                        <strong>{{ flight.arr_airport }}</strong>
+                        <p>{{ flight.arr_datetime }}</p>
+                    </div>
+                </div>
+
+                <p><strong>Ticket ID:</strong> {{ flight.ticket_id }}</p>
+                <p><strong>Price paid:</strong> ${{ "%.2f"|format(flight.sold_price) }}</p>
+                <form method="POST" action="{{ url_for('reviews.cancel_ticket') }}">
+                    <input type="hidden" name="ticket_id" value="{{ flight.ticket_id }}">
+                    <button type="submit" class="primary-button">
+                        Cancel Ticket
+                    </button>
+                </form>
+            </article>
+        {% endfor %}
+    {% else %}
+        <p class="no-flights-message">
+            You do not have any upcoming flight reservations.
+        </p>
+    {% endif %}
+</section>
+{% endblock %}

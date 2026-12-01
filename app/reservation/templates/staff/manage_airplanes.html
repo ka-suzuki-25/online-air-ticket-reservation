@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Airplane Management | Aurelia Airways{% endblock %}
+
+{% block content %}
+<section class="form-page">
+
+    <div class="form-heading">
+        <p class="eyebrow">AIRLINE STAFF PORTAL</p>
+        <h1>Airplane Management</h1>
+        <p>Register and manage airplanes for {{ airline }}.</p>
+    </div>
+
+    <div class="staff-dashboard-links">
+        <a href="{{ url_for('staff.dashboard') }}">Staff Dashboard</a>
+        <a href="{{ url_for('staff.manage_flights') }}">Flight Management</a>
+        <a href="{{ url_for('staff.manage_airports') }}">Airport Management</a>
+    </div>
+
+    <article class="flight-rating-card">
+        <h2>Register an Airplane</h2>
+
+        <form method="POST" action="{{ url_for('staff.manage_airplanes') }}">
+            <label for="airplane_id">Airplane ID</label>
+            <input id="airplane_id" name="airplane_id"
+                   type="text" maxlength="40" required>
+
+            <label for="capacity">Seating Capacity</label>
+            <input id="capacity" name="capacity"
+                   type="number" min="1" max="10000" required>
+
+            <button type="submit">Add Airplane</button>
+        </form>
+    </article>
+
+    <div class="form-heading">
+        <h2>Registered Airplanes</h2>
+        <p>These airplanes belong to {{ airline }}.</p>
+    </div>
+
+    {% if airplanes %}
+        {% for airplane in airplanes %}
+            <article class="flight-rating-card">
+                <h3>{{ airplane.airplane_id }}</h3>
+                <p><strong>Capacity:</strong> {{ airplane.capacity }} seats</p>
+            </article>
+        {% endfor %}
+    {% else %}
+        <div class="empty-reviews">
+            <h2>No airplanes registered</h2>
+            <p>Add an airplane before creating a flight.</p>
+        </div>
+    {% endif %}
+
+</section>
+{% endblock %}

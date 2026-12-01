@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Airport Management | Aurelia Airways{% endblock %}
+
+{% block content %}
+<section class="form-page">
+
+    <div class="form-heading">
+        <p class="eyebrow">AIRLINE STAFF PORTAL</p>
+        <h1>Airport Management</h1>
+        <p>Register airports used by airline operations.</p>
+    </div>
+
+    <div class="staff-dashboard-links">
+        <a href="{{ url_for('staff.dashboard') }}">Staff Dashboard</a>
+        <a href="{{ url_for('staff.manage_flights') }}">Flight Management</a>
+        <a href="{{ url_for('staff.manage_airplanes') }}">Airplane Management</a>
+    </div>
+
+    <article class="flight-rating-card">
+        <h2>Register an Airport</h2>
+
+        <form method="POST" action="{{ url_for('staff.manage_airports') }}">
+            <label for="airport_code">Airport Code</label>
+            <input id="airport_code" name="airport_code"
+                   type="text" maxlength="10" required>
+
+            <label for="airport_name">Airport Name</label>
+            <input id="airport_name" name="airport_name"
+                   type="text" maxlength="120" required>
+
+            <label for="airport_city">City</label>
+            <input id="airport_city" name="airport_city"
+                   type="text" maxlength="120" required>
+
+            <label for="airport_country">Country</label>
+            <input id="airport_country" name="airport_country"
+                   type="text" maxlength="120" required>
+
+            <button type="submit">Add Airport</button>
+        </form>
+    </article>
+
+    <div class="form-heading">
+        <h2>Registered Airports</h2>
+        <p>Available airports for flight creation.</p>
+    </div>
+
+    {% if airports %}
+        {% for airport in airports %}
+            <article class="flight-rating-card">
+                <h3>{{ airport.airport_code }} — {{ airport.airport_name }}</h3>
+                <p>{{ airport.airport_city }}, {{ airport.airport_country }}</p>
+            </article>
+        {% endfor %}
+    {% else %}
+        <div class="empty-reviews">
+            <h2>No airports registered</h2>
+            <p>Add an airport before creating a flight.</p>
+        </div>
+    {% endif %}
+
+</section>
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Flight Search Results | Aurelia Airways{% endblock %}
+
+{% block content %}
+<section class="search-section">
+    <div class="section-heading">
+        <p class="eyebrow">YOUR JOURNEY</p>
+        <h2>Flight Search Results</h2>
+        <p>
+            {{ departure }} to {{ arrival }} | {{ travel_date }}
+            {% if trip_type == "round_trip" %}
+                | Return: {{ return_date }}
+            {% else %}
+                | One-way
+            {% endif %}
+        </p>
+    </div>
+
+    <form method="GET" action="{{ url_for('flights.search_flights') }}" class="flight-search">
+        <div class="field">
+            <label for="trip_type">TRIP TYPE</label>
+            <select id="trip_type" name="trip_type">
+                <option value="one_way" {% if trip_type == "one_way" %}selected{% endif %}>One-way</option>
+                <option value="round_trip" {% if trip_type == "round_trip" %}selected{% endif %}>Round-trip</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="departure">FROM</label>
+            <input id="departure" name="departure" value="{{ departure }}" required>
+        </div>
+
+        <div class="field">
+            <label for="arrival">TO</label>
+            <input id="arrival" name="arrival" value="{{ arrival }}" required>
+        </div>
+
+        <div class="field">
+            <label for="travel_date">DEPARTURE DATE</label>
+            <input type="date" id="travel_date" name="travel_date" value="{{ travel_date }}" required>
+        </div>
+
+        {% if trip_type == "round_trip" %}
+        <div class="field">
+            <label for="return_date">RETURN DATE</label>
+            <input type="date" id="return_date" name="return_date" value="{{ return_date }}" required>
+        </div>
+        {% endif %}
+
+        <button type="submit" class="primary-button search-button">Search Again</button>
+    </form>
+
+    {% if error %}
+        <p class="message">{{ error }}</p>
+
+    {% elif searched %}
+
+        <h3>Outbound Flights: {{ departure }} to {{ arrival }}</h3>
+
+        {% if results %}
+            <p>Available outbound flights ({{ results|length }})</p>
+
+            {% for flight in results %}
+                <article class="previous-flight-card">
+                    <div class="flight-card-header">
+                        <h2>{{ flight.airline_name }} — {{ flight.flight_number }}</h2>
+                        <span class="flight-status">{{ flight.status }}</span>
+                    </div>
+
+                    <div class="flight-route">
+                        <div>
+                            <h3>{{ flight.dep_airport }}</h3>
+                            <p>{{ flight.dep_datetime }}</p>
+                        </div>
+                        <div>
+                            <h3>{{ flight.arr_airport }}</h3>
+                            <p>{{ flight.arr_datetime }}</p>
+                        </div>
+                    </div>
+
+                    <p>Base price: ${{ "%.2f"|format(flight.base_price) }}</p>
+
+                    {% if session.get("user_role") == "customer" %}
+                        <form method="POST" action="{{ url_for('flights.purchase_ticket') }}">
+                            <input type="hidden" name="airline_name" value="{{ flight.airline_name }}">
+                            <input type="hidden" name="flight_number" value="{{ flight.flight_number }}">
+                            <input type="hidden" name="dep_datetime" value="{{ flight.dep_datetime }}">
+                            <button type="submit" class="primary-button">Purchase Ticket</button>
+                        </form>
+                    {% elif not session.get("user_id") %}
+                        <p><a href="{{ url_for('auth.login') }}">Sign in</a> to purchase this flight.</p>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        {% else %}
+            <p class="no-flights-message">No matching future outbound flights were found.</p>
+        {% endif %}
+
+        {% if trip_type == "round_trip" %}
+            <h3>Return Flights: {{ arrival }} to {{ departure }}</h3>
+            <p>Return date: {{ return_date }}</p>
+
+            {% if return_results %}
+                <p>Available return flights ({{ return_results|length }})</p>
+
+                {% for flight in return_results %}
+                    <article class="previous-flight-card">
+                        <div class="flight-card-header">
+                            <h2>{{ flight.airline_name }} — {{ flight.flight_number }}</h2>
+                            <span class="flight-status">{{ flight.status }}</span>
+                        </div>
+
+                        <div class="flight-route">
+                            <div>
+                                <h3>{{ flight.dep_airport }}</h3>
+                                <p>{{ flight.dep_datetime }}</p>
+                            </div>
+                            <div>
+                                <h3>{{ flight.arr_airport }}</h3>
+                                <p>{{ flight.arr_datetime }}</p>
+                            </div>
+                        </div>
+
+                        <p>Base price: ${{ "%.2f"|format(flight.base_price) }}</p>
+
+                        {% if session.get("user_role") == "customer" %}
+                            <form method="POST" action="{{ url_for('flights.purchase_ticket') }}">
+                                <input type="hidden" name="airline_name" value="{{ flight.airline_name }}">
+                                <input type="hidden" name="flight_number" value="{{ flight.flight_number }}">
+                                <input type="hidden" name="dep_datetime" value="{{ flight.dep_datetime }}">
+                                <button type="submit" class="primary-button">Purchase Ticket</button>
+                            </form>
+                        {% elif not session.get("user_id") %}
+                            <p><a href="{{ url_for('auth.login') }}">Sign in</a> to purchase this flight.</p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            {% else %}
+                <p class="no-flights-message">No matching future return flights were found for the selected return date.</p>
+            {% endif %}
+        {% endif %}
+
+    {% endif %}
+</section>
+{% endblock %}
