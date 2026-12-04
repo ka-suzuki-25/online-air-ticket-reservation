@@ -21,7 +21,6 @@
     </div>
 
     <div class="auth-panel">
-
         <div class="auth-form-container">
 
             <a href="{{ url_for('home') }}" class="back-link">
@@ -33,7 +32,7 @@
             <h2>Sign in to your account</h2>
 
             <p class="auth-subtitle">
-                Enter your account details below.
+                Select your account type and enter your credentials.
             </p>
 
             <form method="POST"
@@ -41,17 +40,42 @@
                   class="auth-form">
 
                 <div class="field">
-                    <label for="email">Email address</label>
+                    <label for="account_type">Account type</label>
+
+                    <select id="account_type"
+                            name="account_type"
+                            required>
+                        <option value="customer"
+                            {% if request.form.get('account_type', 'customer') == 'customer' %}selected{% endif %}>
+                            Customer
+                        </option>
+
+                        <option value="staff"
+                            {% if request.form.get('account_type') == 'staff' %}selected{% endif %}>
+                            Airline Staff
+                        </option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="identifier">
+                        Email address or staff username
+                    </label>
 
                     <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        placeholder="you@example.com"
-                        autocomplete="email"
-                        value="{{ request.form.get('email', '') }}"
+                        type="text"
+                        id="identifier"
+                        name="identifier"
+                        placeholder="Enter your email or username"
+                        autocomplete="username"
+                        value="{{ request.form.get('identifier', request.form.get('email', '')) }}"
                         required
                     >
+
+                    <small>
+                        Customers use their registered email address.
+                        Staff use their registered username.
+                    </small>
                 </div>
 
                 <div class="field">
@@ -75,12 +99,18 @@
             </form>
 
             <p class="auth-switch">
-                Don't have an account?
+                Don't have a customer account?
                 <a href="{{ url_for('auth.register') }}">Create one</a>
             </p>
 
-        </div>
+            <p class="auth-switch">
+                Airline staff?
+                <a href="{{ url_for('auth.staff_register') }}">
+                    Register here
+                </a>
+            </p>
 
+        </div>
     </div>
 
 </section>

@@ -24,20 +24,20 @@ spending_bp = Blueprint(
 def get_logged_in_customer():
     """Return the currently signed-in customer."""
 
-    user_id = session.get("user_id")
+    customer_email = session.get("customer_email")
 
-    if not user_id:
+    if not customer_email:
         return None
 
     db = get_db()
 
     return db.execute(
         """
-        SELECT id, email, first_name, role
-        FROM users
-        WHERE id = ?
+        SELECT email, name
+        FROM Customer
+        WHERE email = ?
         """,
-        (user_id,)
+        (customer_email,)
     ).fetchone()
 
 
@@ -47,7 +47,6 @@ def subtract_one_year(value):
     try:
         return value.replace(year=value.year - 1)
     except ValueError:
-        # Handles February 29 when the previous year is not a leap year.
         return value.replace(
             year=value.year - 1,
             day=28
@@ -74,11 +73,16 @@ def month_starts_between(start_date, end_date):
 
 
 def get_spending_data(customer_email, start_date, end_date):
-    """Calculate spending totals and monthly breakdown for one customer."""
+    """
+    Calculate spending totals and monthly breakdown for one customer.
+
+    Uses Ticket.purchase_datetime and Ticket.sold_price from
+    the professor's MySQL schema.
+    """
 
     db = get_db()
 
-    # The upper boundary is exclusive so the entire end date is included.
+    # Exclusive upper boundary includes the complete end date.
     end_exclusive = end_date + timedelta(days=1)
 
     total_row = db.execute(
@@ -86,37 +90,39 @@ def get_spending_data(customer_email, start_date, end_date):
         SELECT
             COALESCE(SUM(sold_price), 0) AS total_spending,
             COUNT(*) AS ticket_count
-        FROM tickets
+        FROM Ticket
         WHERE customer_email = ?
-          AND purchased_at IS NOT NULL
-          AND datetime(purchased_at) >= datetime(?)
-          AND datetime(purchased_at) < datetime(?)
+          AND purchase_datetime IS NOT NULL
+          AND purchase_datetime >= ?
+          AND purchase_datetime < ?
         """,
         (
             customer_email,
-            start_date.isoformat(),
-            end_exclusive.isoformat()
+            start_date,
+            end_exclusive
         )
     ).fetchone()
 
     monthly_rows = db.execute(
         """
         SELECT
-            substr(purchased_at, 1, 7) AS spending_month,
-            COALESCE(SUM(sold_price), 0) AS monthly_total,
+            DATE_FORMAT(purchase_datetime, '%Y-%m')
+                AS spending_month,
+            COALESCE(SUM(sold_price), 0)
+                AS monthly_total,
             COUNT(*) AS ticket_count
-        FROM tickets
+        FROM Ticket
         WHERE customer_email = ?
-          AND purchased_at IS NOT NULL
-          AND datetime(purchased_at) >= datetime(?)
-          AND datetime(purchased_at) < datetime(?)
-        GROUP BY substr(purchased_at, 1, 7)
+          AND purchase_datetime IS NOT NULL
+          AND purchase_datetime >= ?
+          AND purchase_datetime < ?
+        GROUP BY DATE_FORMAT(purchase_datetime, '%Y-%m')
         ORDER BY spending_month
         """,
         (
             customer_email,
-            start_date.isoformat(),
-            end_exclusive.isoformat()
+            start_date,
+            end_exclusive
         )
     ).fetchall()
 
@@ -132,9 +138,13 @@ def get_spending_data(customer_email, start_date, end_date):
 
     for month_start in month_starts_between(start_date, end_date):
         month_key = month_start.strftime("%Y-%m")
+
         month_data = monthly_totals.get(
             month_key,
-            {"total": 0.0, "ticket_count": 0}
+            {
+                "total": 0.0,
+                "ticket_count": 0
+            }
         )
 
         monthly_breakdown.append({
@@ -163,21 +173,19 @@ def dashboard():
         )
         return redirect(url_for("auth.login"))
 
-    if customer["role"] != "customer":
-        flash(
-            "The spending dashboard is available to customers only.",
-            "error"
-        )
-        return redirect(url_for("home"))
-
     today = date.today()
 
-    # Default report: previous 12 months through today.
+    # Default annual report: previous 12 months through today.
     default_start = subtract_one_year(today)
     default_end = today
 
-    start_value = request.args.get("start_date", "").strip()
-    end_value = request.args.get("end_date", "").strip()
+    start_value = request.args.get(
+        "start_date", ""
+    ).strip()
+
+    end_value = request.args.get(
+        "end_date", ""
+    ).strip()
 
     custom_range = bool(start_value or end_value)
     date_error = None
@@ -211,7 +219,6 @@ def dashboard():
 
         except ValueError as error:
             date_error = str(error)
-
             start_date = default_start
             end_date = default_end
 
@@ -219,21 +226,21 @@ def dashboard():
         start_date = default_start
         end_date = default_end
 
-        # Report for the selected date range.
+    # Report for the selected date range.
     report = get_spending_data(
         customer["email"],
         start_date,
         end_date
     )
 
-    # The annual overview always remains the previous 12 months.
+    # Annual overview always covers the previous 12 months.
     annual_report = get_spending_data(
         customer["email"],
         default_start,
         default_end
     )
 
-    # The six-month overview includes the current month.
+    # Six-month overview includes the current month.
     six_month_start = today.replace(day=1)
 
     for _ in range(5):

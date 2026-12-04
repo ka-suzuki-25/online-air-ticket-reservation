@@ -7,6 +7,10 @@ Aurelia Airways | Discover Your Journey
 
 {% block content %}
 
+<!-- ==========================================
+     HERO SECTION
+     ========================================== -->
+
 <section class="hero">
     <div class="hero-overlay"></div>
 
@@ -32,6 +36,10 @@ Aurelia Airways | Discover Your Journey
 </section>
 
 
+<!-- ==========================================
+     FLIGHT SEARCH SECTION
+     ========================================== -->
+
 <section class="search-section" id="flight-search">
 
     <div class="section-heading">
@@ -46,6 +54,7 @@ Aurelia Airways | Discover Your Journey
 
         <div class="field">
             <label for="trip-type">TRIP TYPE</label>
+
             <select id="trip-type" name="trip_type">
                 <option value="one_way">One-way</option>
                 <option value="round_trip">Round-trip</option>
@@ -54,6 +63,7 @@ Aurelia Airways | Discover Your Journey
 
         <div class="field">
             <label for="departure">FROM</label>
+
             <input
                 type="text"
                 id="departure"
@@ -65,6 +75,7 @@ Aurelia Airways | Discover Your Journey
 
         <div class="field">
             <label for="arrival">TO</label>
+
             <input
                 type="text"
                 id="arrival"
@@ -76,6 +87,7 @@ Aurelia Airways | Discover Your Journey
 
         <div class="field">
             <label for="travel-date">DEPARTURE DATE</label>
+
             <input
                 type="date"
                 id="travel-date"
@@ -86,6 +98,7 @@ Aurelia Airways | Discover Your Journey
 
         <div class="field" id="return-date-field" hidden>
             <label for="return-date">RETURN DATE</label>
+
             <input
                 type="date"
                 id="return-date"
@@ -105,6 +118,10 @@ Aurelia Airways | Discover Your Journey
 </section>
 
 
+<!-- ==========================================
+     EXPLORE DESTINATIONS SECTION
+     ========================================== -->
+
 <section class="destinations-section" id="destinations">
 
     <div class="section-heading">
@@ -117,31 +134,181 @@ Aurelia Airways | Discover Your Journey
 
     <div class="destination-grid">
 
-        <article class="destination-card destination-new-york">
+        <!-- NEW YORK -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-new-york"
+            data-destination="New York"
+        >
             <span class="country">UNITED STATES</span>
             <h3>New York</h3>
             <p>The city that never sleeps.</p>
             <span class="destination-arrow">Discover →</span>
-        </article>
+        </a>
 
-        <article class="destination-card destination-paris">
+
+        <!-- PARIS -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-paris"
+            data-destination="Paris"
+        >
             <span class="country">FRANCE</span>
             <h3>Paris</h3>
             <p>Experience timeless elegance.</p>
             <span class="destination-arrow">Discover →</span>
-        </article>
+        </a>
 
-        <article class="destination-card destination-tokyo">
+
+        <!-- TOKYO -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-tokyo"
+            data-destination="Tokyo"
+        >
             <span class="country">JAPAN</span>
             <h3>Tokyo</h3>
             <p>Discover a world of contrasts.</p>
             <span class="destination-arrow">Discover →</span>
-        </article>
+        </a>
+
+
+        <!-- DUBAI -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-dubai"
+            data-destination="Dubai"
+        >
+            <span class="country">UNITED ARAB EMIRATES</span>
+            <h3>Dubai</h3>
+            <p>Where innovation meets luxury.</p>
+            <span class="destination-arrow">Discover →</span>
+        </a>
+
+
+        <!-- LONDON -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-london"
+            data-destination="London"
+        >
+            <span class="country">UNITED KINGDOM</span>
+            <h3>London</h3>
+            <p>A timeless city full of stories.</p>
+            <span class="destination-arrow">Discover →</span>
+        </a>
+
+
+        <!-- SINGAPORE -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-singapore"
+            data-destination="Singapore"
+        >
+            <span class="country">SINGAPORE</span>
+            <h3>Singapore</h3>
+            <p>A vibrant city of endless possibilities.</p>
+            <span class="destination-arrow">Discover →</span>
+        </a>
+
+
+        <!-- ROME -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-rome"
+            data-destination="Rome"
+        >
+            <span class="country">ITALY</span>
+            <h3>Rome</h3>
+            <p>Step into centuries of history.</p>
+            <span class="destination-arrow">Discover →</span>
+        </a>
+
+
+        <!-- BALI -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-bali"
+            data-destination="Bali"
+        >
+            <span class="country">INDONESIA</span>
+            <h3>Bali</h3>
+            <p>Find your escape in paradise.</p>
+            <span class="destination-arrow">Discover →</span>
+        </a>
+
+
+        <!-- AMSTERDAM -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-amsterdam"
+            data-destination="Amsterdam"
+        >
+            <span class="country">NETHERLANDS</span>
+            <h3>Amsterdam</h3>
+            <p>Canals, culture and creativity.</p>
+            <span class="destination-arrow">Discover →</span>
+        </a>
+
+
+        <!-- SYDNEY -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-sydney"
+            data-destination="Sydney"
+        >
+            <span class="country">AUSTRALIA</span>
+            <h3>Sydney</h3>
+            <p>Discover life by the ocean.</p>
+            <span class="destination-arrow">Discover →</span>
+        </a>
+
+
+        <!-- ISTANBUL -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-istanbul"
+            data-destination="Istanbul"
+        >
+            <span class="country">TÜRKIYE</span>
+            <h3>Istanbul</h3>
+            <p>Where two continents meet.</p>
+            <span class="destination-arrow">Discover →</span>
+        </a>
+
+
+        <!-- TORONTO -->
+
+        <a
+            href="#flight-search"
+            class="destination-card destination-toronto"
+            data-destination="Toronto"
+        >
+            <span class="country">CANADA</span>
+            <h3>Toronto</h3>
+            <p>A world of cultures in one city.</p>
+            <span class="destination-arrow">Discover →</span>
+        </a>
 
     </div>
 
 </section>
 
+
+<!-- ==========================================
+     ABOUT SECTION
+     ========================================== -->
 
 <section class="about-section" id="about">
 
@@ -154,10 +321,6 @@ Aurelia Airways | Discover Your Journey
         reservations, Aurelia Airways brings your travel experience
         together in one place.
     </p>
-
-    <a href="{{ url_for('auth.register') }}" class="text-link">
-        Begin your journey →
-    </a>
 
 </section>
 

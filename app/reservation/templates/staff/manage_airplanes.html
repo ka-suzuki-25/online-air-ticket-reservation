@@ -23,11 +23,19 @@
         <form method="POST" action="{{ url_for('staff.manage_airplanes') }}">
             <label for="airplane_id">Airplane ID</label>
             <input id="airplane_id" name="airplane_id"
-                   type="text" maxlength="40" required>
+                   type="text" maxlength="50" required>
 
-            <label for="capacity">Seating Capacity</label>
-            <input id="capacity" name="capacity"
-                   type="number" min="1" max="10000" required>
+            <label for="num_seats">Number of Seats</label>
+            <input id="num_seats" name="num_seats"
+                   type="number" min="1" required>
+
+            <label for="manufacturer">Manufacturer</label>
+            <input id="manufacturer" name="manufacturer"
+                   type="text" maxlength="100" required>
+
+            <label for="age">Airplane Age (years)</label>
+            <input id="age" name="age"
+                   type="number" min="0" required>
 
             <button type="submit">Add Airplane</button>
         </form>
@@ -42,7 +50,9 @@
         {% for airplane in airplanes %}
             <article class="flight-rating-card">
                 <h3>{{ airplane.airplane_id }}</h3>
-                <p><strong>Capacity:</strong> {{ airplane.capacity }} seats</p>
+                <p><strong>Number of Seats:</strong> {{ airplane.num_seats }}</p>
+                <p><strong>Manufacturer:</strong> {{ airplane.manufacturer }}</p>
+                <p><strong>Age:</strong> {{ airplane.age }} years</p>
             </article>
         {% endfor %}
     {% else %}

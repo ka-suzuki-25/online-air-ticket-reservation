@@ -3,7 +3,6 @@
 {% block title %}Flight Management | Aurelia Airways{% endblock %}
 
 {% block content %}
-
 <section class="form-page">
 
     <div class="form-heading">
@@ -25,7 +24,6 @@
         {% elif not airplanes %}
             <p>No airplanes are registered for {{ airline }}. Add an airplane before creating a flight.</p>
         {% else %}
-
         <form method="POST" action="{{ url_for('staff.manage_flights') }}">
 
             <label for="flight_number">Flight Number</label>
@@ -36,9 +34,8 @@
             <select id="dep_airport" name="dep_airport" required>
                 <option value="">Select departure airport</option>
                 {% for airport in airports %}
-                    <option value="{{ airport.airport_code }}">
-                        {{ airport.airport_code }} — {{ airport.airport_name }},
-                        {{ airport.airport_city }}
+                    <option value="{{ airport.name }}">
+                        {{ airport.name }} — {{ airport.city }}, {{ airport.country }}
                     </option>
                 {% endfor %}
             </select>
@@ -47,9 +44,8 @@
             <select id="arr_airport" name="arr_airport" required>
                 <option value="">Select arrival airport</option>
                 {% for airport in airports %}
-                    <option value="{{ airport.airport_code }}">
-                        {{ airport.airport_code }} — {{ airport.airport_name }},
-                        {{ airport.airport_city }}
+                    <option value="{{ airport.name }}">
+                        {{ airport.name }} — {{ airport.city }}, {{ airport.country }}
                     </option>
                 {% endfor %}
             </select>
@@ -67,7 +63,7 @@
                 <option value="">Select airplane</option>
                 {% for airplane in airplanes %}
                     <option value="{{ airplane.airplane_id }}">
-                        {{ airplane.airplane_id }} — Capacity: {{ airplane.capacity }}
+                        {{ airplane.airplane_id }} — {{ airplane.num_seats }} seats
                     </option>
                 {% endfor %}
             </select>
@@ -79,7 +75,6 @@
 
             <button type="submit">Create Flight</button>
         </form>
-
         {% endif %}
     </article>
 
@@ -91,7 +86,6 @@
     {% if flights %}
         {% for flight in flights %}
             <article class="flight-rating-card">
-
                 <div class="flight-rating-header">
                     <div>
                         <p class="eyebrow">{{ airline }}</p>
@@ -103,7 +97,7 @@
                     </div>
 
                     <div class="flight-rating-summary">
-                        <h2>{{ flight.status|replace("-", " ")|title }}</h2>
+                        <h2>{{ flight.status|title }}</h2>
                         <p>Current status</p>
                     </div>
                 </div>
@@ -128,27 +122,22 @@
                     <label for="status-{{ loop.index }}">Update Flight Status</label>
 
                     <select id="status-{{ loop.index }}" name="status" required>
-                        <option value="upcoming"
-                            {% if flight.status == "upcoming" %}selected{% endif %}>
-                            Upcoming
+                        <option value="on time"
+                            {% if flight.status == "on time" %}selected{% endif %}>
+                            On Time
                         </option>
-                        <option value="in-progress"
-                            {% if flight.status == "in-progress" %}selected{% endif %}>
-                            In Progress
+                        <option value="delayed"
+                            {% if flight.status == "delayed" %}selected{% endif %}>
+                            Delayed
                         </option>
-                        <option value="completed"
-                            {% if flight.status == "completed" %}selected{% endif %}>
-                            Completed
-                        </option>
-                        <option value="cancelled"
-                            {% if flight.status == "cancelled" %}selected{% endif %}>
-                            Cancelled
+                        <option value="canceled"
+                            {% if flight.status == "canceled" %}selected{% endif %}>
+                            Canceled
                         </option>
                     </select>
 
                     <button type="submit">Update Status</button>
                 </form>
-
             </article>
         {% endfor %}
     {% else %}
@@ -159,5 +148,4 @@
     {% endif %}
 
 </section>
-
 {% endblock %}

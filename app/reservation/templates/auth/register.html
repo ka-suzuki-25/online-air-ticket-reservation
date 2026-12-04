@@ -9,122 +9,140 @@
 
     <div class="auth-visual">
         <div class="auth-visual-overlay"></div>
-
         <div class="auth-visual-content">
             <p class="eyebrow">WELCOME ABOARD</p>
             <h1>Your next journey starts here.</h1>
-            <p>
-                Create your Aurelia Airways account and make
-                every journey a little more extraordinary.
-            </p>
+            <p>Create your Aurelia Airways account and make every journey a little more extraordinary.</p>
         </div>
     </div>
 
     <div class="auth-panel">
-
         <div class="auth-form-container">
 
-            <a href="{{ url_for('home') }}" class="back-link">
-                ← Back to home
-            </a>
+            <a href="{{ url_for('home') }}" class="back-link">← Back to home</a>
 
             <p class="eyebrow">JOIN AURELIA</p>
-
             <h2>Create your account</h2>
+            <p class="auth-subtitle">Enter your details to get started.</p>
 
-            <p class="auth-subtitle">
-                Enter your details to get started.
-            </p>
+            <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
 
-            <form method="POST"
-                  action="{{ url_for('auth.register') }}"
-                  class="auth-form">
+                <h3>Personal Information</h3>
 
                 <div class="form-row">
-
                     <div class="field">
                         <label for="first_name">First name</label>
-
-                        <input
-                            type="text"
-                            id="first_name"
-                            name="first_name"
-                            placeholder="First name"
-                            maxlength="100"
-                            autocomplete="given-name"
-                            value="{{ request.form.get('first_name', '') }}"
-                            required
-                        >
+                        <input type="text" id="first_name" name="first_name"
+                               maxlength="100" autocomplete="given-name"
+                               value="{{ request.form.get('first_name', '') }}" required>
                     </div>
 
                     <div class="field">
                         <label for="last_name">Last name</label>
-
-                        <input
-                            type="text"
-                            id="last_name"
-                            name="last_name"
-                            placeholder="Last name"
-                            maxlength="100"
-                            autocomplete="family-name"
-                            value="{{ request.form.get('last_name', '') }}"
-                            required
-                        >
+                        <input type="text" id="last_name" name="last_name"
+                               maxlength="100" autocomplete="family-name"
+                               value="{{ request.form.get('last_name', '') }}" required>
                     </div>
-
                 </div>
 
                 <div class="field">
                     <label for="email">Email address</label>
-
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        placeholder="you@example.com"
-                        maxlength="254"
-                        autocomplete="email"
-                        value="{{ request.form.get('email', '') }}"
-                        required
-                    >
+                    <input type="email" id="email" name="email"
+                           maxlength="150" autocomplete="email"
+                           value="{{ request.form.get('email', '') }}" required>
                 </div>
 
                 <div class="field">
-                    <label for="password">Password</label>
+                    <label for="date_of_birth">Date of birth</label>
+                    <input type="date" id="date_of_birth" name="date_of_birth"
+                           value="{{ request.form.get('date_of_birth', '') }}" required>
+                </div>
 
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="At least 8 characters"
-                        minlength="8"
-                        autocomplete="new-password"
-                        required
-                    >
+                <h3>Contact Information</h3>
+
+                <div class="form-row">
+                    <div class="field">
+                        <label for="building_number">Building number</label>
+                        <input type="text" id="building_number" name="building_number"
+                               maxlength="50"
+                               value="{{ request.form.get('building_number', '') }}" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="street">Street</label>
+                        <input type="text" id="street" name="street"
+                               maxlength="100"
+                               value="{{ request.form.get('street', '') }}" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="field">
+                        <label for="city">City</label>
+                        <input type="text" id="city" name="city" maxlength="100"
+                               value="{{ request.form.get('city', '') }}" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="state">State</label>
+                        <input type="text" id="state" name="state" maxlength="100"
+                               value="{{ request.form.get('state', '') }}" required>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="phone_number">Phone number</label>
+                    <input type="tel" id="phone_number" name="phone_number"
+                           maxlength="20" autocomplete="tel"
+                           value="{{ request.form.get('phone_number', '') }}" required>
+                </div>
+
+                <h3>Passport Information</h3>
+
+                <div class="field">
+                    <label for="passport_number">Passport number</label>
+                    <input type="text" id="passport_number" name="passport_number"
+                           maxlength="20"
+                           value="{{ request.form.get('passport_number', '') }}" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="field">
+                        <label for="passport_expiration">Passport expiration</label>
+                        <input type="date" id="passport_expiration"
+                               name="passport_expiration"
+                               value="{{ request.form.get('passport_expiration', '') }}" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="passport_country">Passport country</label>
+                        <input type="text" id="passport_country" name="passport_country"
+                               maxlength="100"
+                               value="{{ request.form.get('passport_country', '') }}" required>
+                    </div>
+                </div>
+
+                <h3>Account Security</h3>
+
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password"
+                           minlength="8" autocomplete="new-password" required>
                 </div>
 
                 <div class="field">
                     <label for="confirm_password">Confirm password</label>
-
-                    <input
-                        type="password"
-                        id="confirm_password"
-                        name="confirm_password"
-                        placeholder="Enter your password again"
-                        minlength="8"
-                        autocomplete="new-password"
-                        required
-                    >
+                    <input type="password" id="confirm_password"
+                           name="confirm_password" minlength="8"
+                           autocomplete="new-password" required>
                 </div>
 
                 <div class="account-note">
                     <span>Account type</span>
                     <strong>Customer</strong>
-                    <input type="hidden" name="role" value="customer">
                 </div>
 
-                <button type="submit"
-                        class="primary-button auth-submit">
+                <button type="submit" class="primary-button auth-submit">
                     Create Account <span>→</span>
                 </button>
 
@@ -135,13 +153,7 @@
                 <a href="{{ url_for('auth.login') }}">Sign in</a>
             </p>
 
-            <p class="auth-terms">
-                By creating an account, you agree to the
-                terms of this course project demonstration.
-            </p>
-
         </div>
-
     </div>
 
 </section>

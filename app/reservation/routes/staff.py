@@ -1,4 +1,9 @@
 
+from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
+
+import pymysql
+
 from flask import (
     Blueprint,
     render_template,
@@ -9,48 +14,93 @@ from flask import (
     request
 )
 
-from datetime import datetime, timedelta
-
 from ..database import get_db
 
 
 staff_bp = Blueprint("staff", __name__, url_prefix="/staff")
 
 
-@staff_bp.route("/ratings")
-def flight_ratings():
+def get_staff_account():
+    """Return the authenticated staff account, or None."""
 
-    # Require an authenticated user.
-    user_id = session.get("user_id")
+    username = session.get("staff_username")
 
-    if not user_id:
-        flash("Please sign in to access the staff dashboard.", "error")
-        return redirect(url_for("auth.login"))
+    if not username:
+        return None
 
     db = get_db()
 
     user = db.execute(
         """
-        SELECT id, first_name, role, airline
-        FROM users
-        WHERE id = ?
+        SELECT username, first_name, last_name, email, airline_name
+        FROM Staff
+        WHERE username = ?
         """,
-        (user_id,)
+        (username,)
     ).fetchone()
 
-    # Verify that the account still exists and has the staff role.
-    if user is None or user["role"] != "staff":
+    if user is None or not user["airline_name"]:
+        return None
+
+    return user
+
+
+def require_staff():
+    """Check staff authentication and return the account."""
+
+    user = get_staff_account()
+
+    if user is None:
+        if not session.get("staff_username"):
+            flash("Please sign in to access the staff portal.", "error")
+            return None, redirect(url_for("auth.login"))
+
         session.clear()
-        flash("You are not authorized to access the staff dashboard.", "error")
-        return redirect(url_for("home"))
+        flash("You are not authorized to access this page.", "error")
+        return None, redirect(url_for("home"))
 
-    airline = user["airline"]
+    return user, None
 
-    if not airline:
-        flash("Your staff account has no airline assigned.", "error")
-        return redirect(url_for("home"))
 
-    # Retrieve flights belonging to this staff member's airline.
+def get_staff_name(user):
+    """Build the staff member's display name."""
+
+    name = " ".join(
+        part for part in [
+            user.get("first_name"),
+            user.get("last_name")
+        ] if part
+    )
+
+    return name or user["username"]
+
+
+def get_customer_name_parts(name):
+    """Split Customer.name for templates expecting first and last names."""
+
+    if not name:
+        return "", ""
+
+    parts = name.strip().split(maxsplit=1)
+
+    first_name = parts[0]
+    last_name = parts[1] if len(parts) > 1 else ""
+
+    return first_name, last_name
+
+
+@staff_bp.route("/ratings")
+def flight_ratings():
+    """Display flight ratings and customer reviews for the staff airline."""
+
+    user, response = require_staff()
+
+    if response:
+        return response
+
+    db = get_db()
+    airline = user["airline_name"]
+
     flights = db.execute(
         """
         SELECT
@@ -60,10 +110,10 @@ def flight_ratings():
             f.dep_airport,
             f.arr_airport,
             f.arr_datetime,
-            COUNT(r.rating) AS review_count,
-            ROUND(AVG(r.rating), 2) AS average_rating
-        FROM flights AS f
-        LEFT JOIN reviews AS r
+            COUNT(r.rate) AS review_count,
+            ROUND(AVG(r.rate), 2) AS average_rating
+        FROM Flight AS f
+        LEFT JOIN Review AS r
             ON r.airline_name = f.airline_name
             AND r.flight_number = f.flight_number
             AND r.dep_datetime = f.dep_datetime
@@ -80,25 +130,23 @@ def flight_ratings():
         (airline,)
     ).fetchall()
 
-    # Retrieve every individual review for each flight.
     flight_details = []
 
     for flight in flights:
         reviews = db.execute(
             """
             SELECT
-                r.rating,
+                r.rate AS rating,
                 r.comment,
-                r.created_at,
-                u.first_name,
-                u.last_name
-            FROM reviews AS r
-            LEFT JOIN users AS u
-                ON u.email = r.customer_email
+                NULL AS created_at,
+                c.name AS customer_name
+            FROM Review AS r
+            LEFT JOIN Customer AS c
+                ON c.email = r.customer_email
             WHERE r.airline_name = ?
                 AND r.flight_number = ?
                 AND r.dep_datetime = ?
-            ORDER BY r.created_at DESC
+            ORDER BY r.rate DESC
             """,
             (
                 flight["airline_name"],
@@ -106,6 +154,13 @@ def flight_ratings():
                 flight["dep_datetime"]
             )
         ).fetchall()
+
+        for review in reviews:
+            first_name, last_name = get_customer_name_parts(
+                review["customer_name"]
+            )
+            review["first_name"] = first_name
+            review["last_name"] = last_name
 
         flight_details.append({
             "flight": flight,
@@ -116,41 +171,21 @@ def flight_ratings():
         "staff/flight_ratings.html",
         flight_details=flight_details,
         airline=airline,
-        staff_name=user["first_name"]
+        staff_name=get_staff_name(user)
     )
 
 
 @staff_bp.route("/dashboard")
 def dashboard():
-    """Show the next 30 days of flights for the logged-in staff member's airline."""
+    """Show the next 30 days of flights for the staff member's airline."""
 
-    user_id = session.get("user_id")
+    user, response = require_staff()
 
-    if not user_id:
-        flash("Please sign in to access the staff dashboard.", "error")
-        return redirect(url_for("auth.login"))
+    if response:
+        return response
 
     db = get_db()
-
-    user = db.execute(
-        """
-        SELECT id, first_name, role, airline
-        FROM users
-        WHERE id = ?
-        """,
-        (user_id,)
-    ).fetchone()
-
-    if user is None or user["role"] != "staff":
-        session.clear()
-        flash("You are not authorized to access the staff dashboard.", "error")
-        return redirect(url_for("home"))
-
-    airline = user["airline"]
-
-    if not airline:
-        flash("Your staff account has no airline assigned.", "error")
-        return redirect(url_for("home"))
+    airline = user["airline_name"]
 
     flights = db.execute(
         """
@@ -164,89 +199,85 @@ def dashboard():
             f.status,
             f.airplane_id,
             f.base_price,
-            a.capacity,
+            a.num_seats AS capacity,
             (
                 SELECT COUNT(*)
-                FROM tickets AS t
+                FROM Ticket AS t
                 WHERE t.airline_name = f.airline_name
                   AND t.flight_number = f.flight_number
                   AND t.dep_datetime = f.dep_datetime
             ) AS booked_seats
-        FROM flights AS f
-        LEFT JOIN airplanes AS a
+        FROM Flight AS f
+        LEFT JOIN Airplane AS a
           ON a.airline_name = f.airline_name
          AND a.airplane_id = f.airplane_id
         WHERE LOWER(f.airline_name) = LOWER(?)
-          AND datetime(f.dep_datetime) >= CURRENT_TIMESTAMP
-          AND datetime(f.dep_datetime) < datetime('now', '+30 days')
-          AND LOWER(f.status) != 'cancelled'
-        ORDER BY datetime(f.dep_datetime) ASC
+          AND f.dep_datetime >= NOW()
+          AND f.dep_datetime < DATE_ADD(NOW(), INTERVAL 30 DAY)
+          AND f.status <> 'canceled'
+        ORDER BY f.dep_datetime ASC
         """,
         (airline,)
     ).fetchall()
 
     return render_template(
         "staff/dashboard.html",
-        staff_name=user["first_name"],
+        staff_name=get_staff_name(user),
         airline=airline,
         flights=flights
     )
 
 
-def get_staff_account():
-    """Return the authenticated staff account, or None."""
-    user_id = session.get("user_id")
-
-    if not user_id:
-        return None
-
-    db = get_db()
-    user = db.execute(
-        """
-        SELECT id, first_name, role, airline
-        FROM users
-        WHERE id = ?
-        """,
-        (user_id,)
-    ).fetchone()
-
-    if user is None or user["role"] != "staff" or not user["airline"]:
-        return None
-
-    return user
-
-
 @staff_bp.route("/flights/manage", methods=["GET", "POST"])
 def manage_flights():
-    """Allow staff to create and manage flights for their own airline."""
+    """Create and manage flights belonging to the staff member's airline."""
 
-    user = get_staff_account()
+    user, response = require_staff()
 
-    if user is None:
-        if not session.get("user_id"):
-            flash("Please sign in to access flight management.", "error")
-            return redirect(url_for("auth.login"))
-
-        session.clear()
-        flash("You are not authorized to manage airline flights.", "error")
-        return redirect(url_for("home"))
+    if response:
+        return response
 
     db = get_db()
-    airline = user["airline"]
+    airline = user["airline_name"]
 
     if request.method == "POST":
-        flight_number = request.form.get("flight_number", "").strip().upper()
-        departure = request.form.get("dep_airport", "").strip().upper()
-        arrival = request.form.get("arr_airport", "").strip().upper()
-        departure_value = request.form.get("dep_datetime", "").strip()
-        arrival_value = request.form.get("arr_datetime", "").strip()
-        airplane_id = request.form.get("airplane_id", "").strip()
-        price_value = request.form.get("base_price", "").strip()
+        flight_number = request.form.get(
+            "flight_number", ""
+        ).strip().upper()
+
+        departure = request.form.get(
+            "dep_airport", ""
+        ).strip()
+
+        arrival = request.form.get(
+            "arr_airport", ""
+        ).strip()
+
+        departure_value = request.form.get(
+            "dep_datetime", ""
+        ).strip()
+
+        arrival_value = request.form.get(
+            "arr_datetime", ""
+        ).strip()
+
+        airplane_id = request.form.get(
+            "airplane_id", ""
+        ).strip()
+
+        price_value = request.form.get(
+            "base_price", ""
+        ).strip()
 
         try:
             if not all([
-                flight_number, departure, arrival,
-                departure_value, arrival_value, airplane_id, price_value
+                flight_number,
+                departure,
+                arrival,
+                departure_value,
+                arrival_value,
+                airplane_id,
+                price_value
             ]):
                 raise ValueError("Please complete all flight fields.")
 
@@ -254,11 +285,14 @@ def manage_flights():
                 raise ValueError("Flight number is too long.")
 
             if departure == arrival:
-                raise ValueError("Departure and arrival airports must differ.")
+                raise ValueError(
+                    "Departure and arrival airports must differ."
+                )
 
             departure_time = datetime.strptime(
                 departure_value, "%Y-%m-%dT%H:%M"
             )
+
             arrival_time = datetime.strptime(
                 arrival_value, "%Y-%m-%dT%H:%M"
             )
@@ -269,25 +303,41 @@ def manage_flights():
             if arrival_time <= departure_time:
                 raise ValueError("Arrival must be after departure.")
 
-            base_price = float(price_value)
-
-            if base_price < 0 or base_price > 1000000:
+            try:
+                base_price = Decimal(price_value)
+            except InvalidOperation:
                 raise ValueError("Enter a valid ticket price.")
 
-            airport_codes = {
-                row["airport_code"]
-                for row in db.execute(
-                    "SELECT airport_code FROM airports"
-                ).fetchall()
-            }
+            if not base_price.is_finite() or base_price < 0 or base_price > 1000000:
+                raise ValueError("Enter a valid ticket price.")
 
-            if departure not in airport_codes or arrival not in airport_codes:
-                raise ValueError("Select registered departure and arrival airports.")
+            departure_airport = db.execute(
+                """
+                SELECT name
+                FROM Airport
+                WHERE name = ?
+                """,
+                (departure,)
+            ).fetchone()
+
+            arrival_airport = db.execute(
+                """
+                SELECT name
+                FROM Airport
+                WHERE name = ?
+                """,
+                (arrival,)
+            ).fetchone()
+
+            if departure_airport is None or arrival_airport is None:
+                raise ValueError(
+                    "Select registered departure and arrival airports."
+                )
 
             airplane = db.execute(
                 """
                 SELECT airplane_id
-                FROM airplanes
+                FROM Airplane
                 WHERE airline_name = ?
                   AND airplane_id = ?
                 """,
@@ -295,28 +345,37 @@ def manage_flights():
             ).fetchone()
 
             if airplane is None:
-                raise ValueError("Select an airplane registered to your airline.")
+                raise ValueError(
+                    "Select an airplane registered to your airline."
+                )
 
             db.execute(
                 """
-                INSERT INTO flights (
-                    airline_name, flight_number, dep_datetime,
-                    dep_airport, arr_airport, arr_datetime,
-                    airplane_id, status, base_price
+                INSERT INTO Flight (
+                    airline_name,
+                    flight_number,
+                    dep_airport,
+                    dep_datetime,
+                    arr_airport,
+                    arr_datetime,
+                    airplane_id,
+                    status,
+                    base_price
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'upcoming', ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'on time', ?)
                 """,
                 (
                     airline,
                     flight_number,
-                    departure_time.strftime("%Y-%m-%d %H:%M:%S"),
                     departure,
+                    departure_time.strftime("%Y-%m-%d %H:%M:%S"),
                     arrival,
                     arrival_time.strftime("%Y-%m-%d %H:%M:%S"),
                     airplane_id,
                     base_price
                 )
             )
+
             db.commit()
             flash("Flight created successfully.", "success")
 
@@ -324,28 +383,28 @@ def manage_flights():
             db.rollback()
             flash(str(error), "error")
 
-        except Exception as error:
+        except pymysql.err.IntegrityError:
             db.rollback()
-            # Do not expose database details to the browser.
-            if "UNIQUE constraint failed" in str(error):
-                flash("A flight with this airline, number, and departure already exists.", "error")
-            else:
-                raise
+            flash(
+                "A flight with this airline, number, and departure already exists, "
+                "or one of the selected records is invalid.",
+                "error"
+            )
 
         return redirect(url_for("staff.manage_flights"))
 
     airports = db.execute(
         """
-        SELECT airport_code, airport_name, airport_city, airport_country
-        FROM airports
-        ORDER BY airport_code
+        SELECT name, city, country, type
+        FROM Airport
+        ORDER BY name
         """
     ).fetchall()
 
     airplanes = db.execute(
         """
-        SELECT airplane_id, capacity
-        FROM airplanes
+        SELECT airplane_id, num_seats, manufacturer, age
+        FROM Airplane
         WHERE airline_name = ?
         ORDER BY airplane_id
         """,
@@ -362,17 +421,17 @@ def manage_flights():
             f.arr_datetime,
             f.status,
             f.airplane_id
-        FROM flights AS f
+        FROM Flight AS f
         WHERE LOWER(f.airline_name) = LOWER(?)
-          AND datetime(f.dep_datetime) >= CURRENT_TIMESTAMP
-        ORDER BY datetime(f.dep_datetime)
+          AND f.dep_datetime >= NOW()
+        ORDER BY f.dep_datetime
         """,
         (airline,)
     ).fetchall()
 
     return render_template(
         "staff/manage_flights.html",
-        staff_name=user["first_name"],
+        staff_name=get_staff_name(user),
         airline=airline,
         airports=airports,
         airplanes=airplanes,
@@ -382,28 +441,36 @@ def manage_flights():
 
 @staff_bp.route("/flights/update-status", methods=["POST"])
 def update_flight_status():
-    """Change the status of a flight belonging to the staff member's airline."""
+    """Update a flight status using the professor's permitted values."""
 
-    user = get_staff_account()
+    user, response = require_staff()
 
-    if user is None:
-        if not session.get("user_id"):
-            flash("Please sign in first.", "error")
-            return redirect(url_for("auth.login"))
+    if response:
+        return response
 
-        session.clear()
-        flash("You are not authorized to update flight status.", "error")
-        return redirect(url_for("home"))
+    flight_number = request.form.get(
+        "flight_number", ""
+    ).strip()
 
-    flight_number = request.form.get("flight_number", "").strip()
-    dep_datetime = request.form.get("dep_datetime", "").strip()
-    new_status = request.form.get("status", "").strip().lower()
+    dep_datetime = request.form.get(
+        "dep_datetime", ""
+    ).strip()
+
+    new_status = request.form.get(
+        "status", ""
+    ).strip().lower()
 
     allowed_statuses = {
-        "upcoming", "in-progress", "completed", "cancelled"
+        "on time",
+        "delayed",
+        "canceled"
     }
 
-    if not flight_number or not dep_datetime or new_status not in allowed_statuses:
+    if (
+        not flight_number
+        or not dep_datetime
+        or new_status not in allowed_statuses
+    ):
         flash("Invalid flight status information.", "error")
         return redirect(url_for("staff.manage_flights"))
 
@@ -411,13 +478,18 @@ def update_flight_status():
 
     result = db.execute(
         """
-        UPDATE flights
+        UPDATE Flight
         SET status = ?
         WHERE LOWER(airline_name) = LOWER(?)
           AND flight_number = ?
           AND dep_datetime = ?
         """,
-        (new_status, user["airline"], flight_number, dep_datetime)
+        (
+            new_status,
+            user["airline_name"],
+            flight_number,
+            dep_datetime
+        )
     )
 
     if result.rowcount == 1:
@@ -425,28 +497,30 @@ def update_flight_status():
         flash("Flight status updated successfully.", "success")
     else:
         db.rollback()
-        flash("The selected flight could not be found for your airline.", "error")
+        flash(
+            "The selected flight could not be found for your airline.",
+            "error"
+        )
 
     return redirect(url_for("staff.manage_flights"))
 
 
 @staff_bp.route("/flights/customers")
 def flight_customers():
-    """Show passengers booked on a selected flight for the staff member's airline."""
+    """Show passengers booked on a selected airline flight."""
 
-    user = get_staff_account()
+    user, response = require_staff()
 
-    if user is None:
-        if not session.get("user_id"):
-            flash("Please sign in to view flight customers.", "error")
-            return redirect(url_for("auth.login"))
+    if response:
+        return response
 
-        session.clear()
-        flash("You are not authorized to view flight customers.", "error")
-        return redirect(url_for("home"))
+    flight_number = request.args.get(
+        "flight_number", ""
+    ).strip()
 
-    flight_number = request.args.get("flight_number", "").strip()
-    dep_datetime = request.args.get("dep_datetime", "").strip()
+    dep_datetime = request.args.get(
+        "dep_datetime", ""
+    ).strip()
 
     if not flight_number or not dep_datetime:
         flash("Please select a valid flight.", "error")
@@ -456,18 +530,31 @@ def flight_customers():
 
     flight = db.execute(
         """
-        SELECT airline_name, flight_number, dep_datetime,
-               dep_airport, arr_airport, arr_datetime, status
-        FROM flights
+        SELECT
+            airline_name,
+            flight_number,
+            dep_datetime,
+            dep_airport,
+            arr_airport,
+            arr_datetime,
+            status
+        FROM Flight
         WHERE LOWER(airline_name) = LOWER(?)
           AND flight_number = ?
           AND dep_datetime = ?
         """,
-        (user["airline"], flight_number, dep_datetime)
+        (
+            user["airline_name"],
+            flight_number,
+            dep_datetime
+        )
     ).fetchone()
 
     if flight is None:
-        flash("The selected flight was not found for your airline.", "error")
+        flash(
+            "The selected flight was not found for your airline.",
+            "error"
+        )
         return redirect(url_for("staff.manage_flights"))
 
     customers = db.execute(
@@ -476,23 +563,33 @@ def flight_customers():
             t.ticket_id,
             t.customer_email,
             t.sold_price,
-            t.purchased_at,
-            u.first_name,
-            u.last_name
-        FROM tickets AS t
-        LEFT JOIN users AS u
-          ON LOWER(u.email) = LOWER(t.customer_email)
+            t.purchase_datetime AS purchased_at,
+            c.name AS customer_name
+        FROM Ticket AS t
+        LEFT JOIN Customer AS c
+          ON c.email = t.customer_email
         WHERE LOWER(t.airline_name) = LOWER(?)
           AND t.flight_number = ?
           AND t.dep_datetime = ?
-        ORDER BY t.purchased_at ASC
+        ORDER BY t.purchase_datetime ASC
         """,
-        (user["airline"], flight_number, dep_datetime)
+        (
+            user["airline_name"],
+            flight_number,
+            dep_datetime
+        )
     ).fetchall()
+
+    for customer in customers:
+        first_name, last_name = get_customer_name_parts(
+            customer["customer_name"]
+        )
+        customer["first_name"] = first_name
+        customer["last_name"] = last_name
 
     return render_template(
         "staff/flight_customers.html",
-        airline=user["airline"],
+        airline=user["airline_name"],
         flight=flight,
         customers=customers
     )
@@ -500,45 +597,88 @@ def flight_customers():
 
 @staff_bp.route("/airplanes/manage", methods=["GET", "POST"])
 def manage_airplanes():
-    """Allow staff to add and view airplanes belonging to their own airline."""
+    """Add and view airplanes belonging to the staff member's airline."""
 
-    user = get_staff_account()
+    user, response = require_staff()
 
-    if user is None:
-        if not session.get("user_id"):
-            flash("Please sign in to manage airplanes.", "error")
-            return redirect(url_for("auth.login"))
-
-        session.clear()
-        flash("You are not authorized to manage airplanes.", "error")
-        return redirect(url_for("home"))
+    if response:
+        return response
 
     db = get_db()
-    airline = user["airline"]
+    airline = user["airline_name"]
 
     if request.method == "POST":
-        airplane_id = request.form.get("airplane_id", "").strip().upper()
-        capacity_value = request.form.get("capacity", "").strip()
+        airplane_id = request.form.get(
+            "airplane_id", ""
+        ).strip().upper()
+
+        seats_value = request.form.get(
+            "num_seats", ""
+        ).strip()
+
+        manufacturer = request.form.get(
+            "manufacturer", ""
+        ).strip()
+
+        age_value = request.form.get(
+            "age", ""
+        ).strip()
 
         try:
-            if not airplane_id or not capacity_value:
-                raise ValueError("Enter an airplane ID and seating capacity.")
+            if not all([
+                airplane_id,
+                seats_value,
+                manufacturer,
+                age_value
+            ]):
+                raise ValueError("Complete all airplane fields.")
 
-            if len(airplane_id) > 40:
-                raise ValueError("Airplane ID must be 40 characters or fewer.")
+            if len(airplane_id) > 50:
+                raise ValueError(
+                    "Airplane ID must be 50 characters or fewer."
+                )
 
-            capacity = int(capacity_value)
+            if len(manufacturer) > 100:
+                raise ValueError(
+                    "Manufacturer must be 100 characters or fewer."
+                )
 
-            if capacity < 1 or capacity > 10000:
-                raise ValueError("Capacity must be between 1 and 10,000.")
+            try:
+                num_seats = int(seats_value)
+                age = int(age_value)
+            except ValueError:
+                raise ValueError(
+                    "Number of seats and airplane age must be whole numbers."
+                )
+
+            if num_seats < 1 or num_seats > 10000:
+                raise ValueError(
+                    "Number of seats must be between 1 and 10,000."
+                )
+
+            if age < 0:
+                raise ValueError("Airplane age cannot be negative.")
 
             db.execute(
                 """
-                INSERT INTO airplanes (airline_name, airplane_id, capacity)
-                VALUES (?, ?, ?)
+                INSERT INTO Airplane (
+                    airline_name,
+                    airplane_id,
+                    num_seats,
+                    manufacturer,
+                    age
+                )
+                VALUES (?, ?, ?, ?, ?)
                 """,
-                (airline, airplane_id, capacity)
+                (
+                    airline,
+                    airplane_id,
+                    num_seats,
+                    manufacturer,
+                    age
+                )
             )
+
             db.commit()
             flash("Airplane added successfully.", "success")
 
@@ -546,19 +686,23 @@ def manage_airplanes():
             db.rollback()
             flash(str(error), "error")
 
-        except Exception as error:
+        except pymysql.err.IntegrityError:
             db.rollback()
-            if "UNIQUE constraint failed" in str(error):
-                flash("That airplane ID is already registered for your airline.", "error")
-            else:
-                raise
+            flash(
+                "That airplane ID is already registered for your airline.",
+                "error"
+            )
 
         return redirect(url_for("staff.manage_airplanes"))
 
     airplanes = db.execute(
         """
-        SELECT airplane_id, capacity
-        FROM airplanes
+        SELECT
+            airplane_id,
+            num_seats,
+            manufacturer,
+            age
+        FROM Airplane
         WHERE LOWER(airline_name) = LOWER(?)
         ORDER BY airplane_id
         """,
@@ -574,50 +718,72 @@ def manage_airplanes():
 
 @staff_bp.route("/airports/manage", methods=["GET", "POST"])
 def manage_airports():
-    """Allow authorized airline staff to register and view shared airports."""
+    """Register and view shared airports."""
 
-    user = get_staff_account()
+    user, response = require_staff()
 
-    if user is None:
-        if not session.get("user_id"):
-            flash("Please sign in to manage airports.", "error")
-            return redirect(url_for("auth.login"))
-
-        session.clear()
-        flash("You are not authorized to manage airports.", "error")
-        return redirect(url_for("home"))
+    if response:
+        return response
 
     db = get_db()
 
     if request.method == "POST":
-        airport_code = request.form.get("airport_code", "").strip().upper()
-        airport_name = request.form.get("airport_name", "").strip()
-        airport_city = request.form.get("airport_city", "").strip()
-        airport_country = request.form.get("airport_country", "").strip()
+        airport_name = request.form.get(
+            "name", ""
+        ).strip()
+
+        city = request.form.get(
+            "city", ""
+        ).strip()
+
+        country = request.form.get(
+            "country", ""
+        ).strip()
+
+        airport_type = request.form.get(
+            "type", ""
+        ).strip().lower()
+
+        allowed_types = {
+            "domestic",
+            "international",
+            "both"
+        }
 
         try:
             if not all([
-                airport_code, airport_name, airport_city, airport_country
+                airport_name,
+                city,
+                country,
+                airport_type
             ]):
                 raise ValueError("Complete all airport fields.")
 
-            if len(airport_code) > 10:
-                raise ValueError("Airport code must be 10 characters or fewer.")
+            if any(
+                len(value) > 100
+                for value in [airport_name, city, country]
+            ):
+                raise ValueError(
+                    "Airport name, city, and country must be "
+                    "100 characters or fewer."
+                )
 
-            if any(len(value) > 120 for value in [
-                airport_name, airport_city, airport_country
-            ]):
-                raise ValueError("Airport details must be 120 characters or fewer.")
+            if airport_type not in allowed_types:
+                raise ValueError("Select a valid airport type.")
 
             db.execute(
                 """
-                INSERT INTO airports (
-                    airport_code, airport_name, airport_city, airport_country
-                )
+                INSERT INTO Airport (name, city, country, type)
                 VALUES (?, ?, ?, ?)
                 """,
-                (airport_code, airport_name, airport_city, airport_country)
+                (
+                    airport_name,
+                    city,
+                    country,
+                    airport_type
+                )
             )
+
             db.commit()
             flash("Airport added successfully.", "success")
 
@@ -625,101 +791,98 @@ def manage_airports():
             db.rollback()
             flash(str(error), "error")
 
-        except Exception as error:
+        except pymysql.err.IntegrityError:
             db.rollback()
-            if "UNIQUE constraint failed" in str(error):
-                flash("That airport code is already registered.", "error")
-            else:
-                raise
+            flash(
+                "That airport name is already registered.",
+                "error"
+            )
 
         return redirect(url_for("staff.manage_airports"))
 
     airports = db.execute(
         """
-        SELECT airport_code, airport_name, airport_city, airport_country
-        FROM airports
-        ORDER BY airport_code
+        SELECT name, city, country, type
+        FROM Airport
+        ORDER BY name
         """
     ).fetchall()
 
     return render_template(
         "staff/manage_airports.html",
-        airline=user["airline"],
+        airline=user["airline_name"],
         airports=airports
     )
 
+
 @staff_bp.route("/frequent-customers")
 def frequent_customers():
-    """Show customers ranked by ticket purchases for this airline."""
+    """Rank customers by ticket purchases during the past 12 months."""
 
-    user = get_staff_account()
+    user, response = require_staff()
 
-    if user is None:
-        if not session.get("user_id"):
-            flash("Please sign in to view frequent customers.", "error")
-            return redirect(url_for("auth.login"))
-
-        session.clear()
-        flash("You are not authorized to view this report.", "error")
-        return redirect(url_for("home"))
+    if response:
+        return response
 
     db = get_db()
 
     customers = db.execute(
         """
         SELECT
-            u.first_name,
-            u.last_name,
-            u.email,
+            c.name AS customer_name,
+            c.email,
             COUNT(t.ticket_id) AS ticket_count,
-            MAX(t.purchased_at) AS latest_purchase
-        FROM tickets AS t
-        JOIN users AS u
-            ON u.email = t.customer_email
+            MAX(t.purchase_datetime) AS latest_purchase
+        FROM Ticket AS t
+        JOIN Customer AS c
+            ON c.email = t.customer_email
         WHERE LOWER(t.airline_name) = LOWER(?)
-          AND u.role = 'customer'
-          AND t.purchased_at IS NOT NULL
-          AND datetime(t.purchased_at) >= datetime('now', '-1 year')
-          AND datetime(t.purchased_at) <= datetime('now')
-        GROUP BY u.id, u.first_name, u.last_name, u.email
+          AND t.purchase_datetime IS NOT NULL
+          AND t.purchase_datetime >= DATE_SUB(NOW(), INTERVAL 1 YEAR)
+          AND t.purchase_datetime <= NOW()
+        GROUP BY c.email, c.name
         ORDER BY ticket_count DESC, latest_purchase DESC
         """,
-        (user["airline"],)
+        (user["airline_name"],)
     ).fetchall()
+
+    for customer in customers:
+        first_name, last_name = get_customer_name_parts(
+            customer["customer_name"]
+        )
+        customer["first_name"] = first_name
+        customer["last_name"] = last_name
 
     return render_template(
         "staff/frequent_customers.html",
-        airline=user["airline"],
+        airline=user["airline_name"],
         customers=customers
     )
 
 
 @staff_bp.route("/customer-flights")
 def customer_flights():
-    """Show a customer's flight history for the staff member's airline."""
+    """Show a customer's completed flight history for the staff airline."""
 
-    user = get_staff_account()
+    user, response = require_staff()
 
-    if user is None:
-        if not session.get("user_id"):
-            flash("Please sign in to view customer flight history.", "error")
-            return redirect(url_for("auth.login"))
+    if response:
+        return response
 
-        session.clear()
-        flash("You are not authorized to view customer flight history.", "error")
-        return redirect(url_for("home"))
-
-    customer_email = request.args.get("email", "").strip()
+    customer_email = request.args.get(
+        "email", ""
+    ).strip()
 
     customer = None
     flights = []
 
     if customer_email:
-        if len(customer_email) > 254:
+        if len(customer_email) > 150:
             flash("Please enter a valid customer email address.", "error")
+
             return render_template(
                 "staff/customer_flights.html",
-                airline=user["airline"],
+                airline=user["airline_name"],
                 customer_email="",
                 customer=None,
                 flights=[]
@@ -729,21 +892,27 @@ def customer_flights():
 
         customer = db.execute(
             """
-            SELECT first_name, last_name, email
-            FROM users
+            SELECT name, email
+            FROM Customer
             WHERE LOWER(email) = LOWER(?)
-              AND role = 'customer'
             """,
             (customer_email,)
         ).fetchone()
 
         if customer:
+            first_name, last_name = get_customer_name_parts(
+                customer["name"]
+            )
+
+            customer["first_name"] = first_name
+            customer["last_name"] = last_name
+
             flights = db.execute(
                 """
                 SELECT
                     t.ticket_id,
                     t.sold_price,
-                    t.purchased_at,
+                    t.purchase_datetime AS purchased_at,
                     f.airline_name,
                     f.flight_number,
                     f.dep_airport,
@@ -751,47 +920,44 @@ def customer_flights():
                     f.dep_datetime,
                     f.arr_datetime,
                     f.status
-                FROM tickets AS t
-                JOIN flights AS f
+                FROM Ticket AS t
+                JOIN Flight AS f
                   ON f.airline_name = t.airline_name
                  AND f.flight_number = t.flight_number
                  AND f.dep_datetime = t.dep_datetime
                 WHERE LOWER(t.airline_name) = LOWER(?)
                   AND LOWER(t.customer_email) = LOWER(?)
-                  AND LOWER(f.status) = 'completed'
-                  AND datetime(f.arr_datetime) < datetime('now')
+                  AND f.arr_datetime < NOW()
+                  AND f.status <> 'canceled'
                 ORDER BY f.dep_datetime DESC
                 """,
-                (user["airline"], customer["email"])
+                (
+                    user["airline_name"],
+                    customer["email"]
+                )
             ).fetchall()
 
     return render_template(
         "staff/customer_flights.html",
-        airline=user["airline"],
+        airline=user["airline_name"],
         customer_email=customer_email,
         customer=customer,
         flights=flights
-
     )
+
 
 @staff_bp.route("/reports", methods=["GET"])
 def ticket_reports():
     """Display airline-specific ticket sales and revenue reports."""
 
-    user = get_staff_account()
+    user, response = require_staff()
 
-    if user is None:
-        if not session.get("user_id"):
-            flash("Please sign in to view ticket reports.", "error")
-            return redirect(url_for("auth.login"))
-
-        session.clear()
-        flash("You are not authorized to view ticket reports.", "error")
-        return redirect(url_for("home"))
+    if response:
+        return response
 
     db = get_db()
     today = datetime.now().date()
-    airline = user["airline"]
+    airline = user["airline_name"]
 
     # Previous calendar month.
     first_day_this_month = today.replace(day=1)
@@ -819,8 +985,13 @@ def ticket_reports():
     last_year_end = today + timedelta(days=1)
 
     # Optional custom date range.
-    start_value = request.args.get("start_date", "").strip()
-    end_value = request.args.get("end_date", "").strip()
+    start_value = request.args.get(
+        "start_date", ""
+    ).strip()
+
+    end_value = request.args.get(
+        "end_date", ""
+    ).strip()
 
     custom_report = None
     date_error = None
@@ -848,16 +1019,16 @@ def ticket_reports():
                 SELECT
                     COUNT(*) AS ticket_count,
                     COALESCE(SUM(sold_price), 0) AS revenue
-                FROM tickets
+                FROM Ticket
                 WHERE LOWER(airline_name) = LOWER(?)
-                  AND purchased_at IS NOT NULL
-                  AND datetime(purchased_at) >= datetime(?)
-                  AND datetime(purchased_at) < datetime(?)
+                  AND purchase_datetime IS NOT NULL
+                  AND purchase_datetime >= ?
+                  AND purchase_datetime < ?
                 """,
                 (
                     airline,
-                    start_date.isoformat(),
-                    end_exclusive.isoformat()
+                    start_date,
+                    end_exclusive
                 )
             ).fetchone()
 
@@ -874,16 +1045,16 @@ def ticket_reports():
         SELECT
             COUNT(*) AS ticket_count,
             COALESCE(SUM(sold_price), 0) AS revenue
-        FROM tickets
+        FROM Ticket
         WHERE LOWER(airline_name) = LOWER(?)
-          AND purchased_at IS NOT NULL
-          AND datetime(purchased_at) >= datetime(?)
-          AND datetime(purchased_at) < datetime(?)
+          AND purchase_datetime IS NOT NULL
+          AND purchase_datetime >= ?
+          AND purchase_datetime < ?
         """,
         (
             airline,
-            first_day_last_month.isoformat(),
-            first_day_this_month.isoformat()
+            first_day_last_month,
+            first_day_this_month
         )
     ).fetchone()
 
@@ -893,16 +1064,16 @@ def ticket_reports():
         SELECT
             COUNT(*) AS ticket_count,
             COALESCE(SUM(sold_price), 0) AS revenue
-        FROM tickets
+        FROM Ticket
         WHERE LOWER(airline_name) = LOWER(?)
-          AND purchased_at IS NOT NULL
-          AND datetime(purchased_at) >= datetime(?)
-          AND datetime(purchased_at) < datetime(?)
+          AND purchase_datetime IS NOT NULL
+          AND purchase_datetime >= ?
+          AND purchase_datetime < ?
         """,
         (
             airline,
-            one_year_ago.isoformat(),
-            last_year_end.isoformat()
+            one_year_ago,
+            last_year_end
         )
     ).fetchone()
 
@@ -910,21 +1081,21 @@ def ticket_reports():
     monthly_rows = db.execute(
         """
         SELECT
-            substr(purchased_at, 1, 7) AS sales_month,
+            DATE_FORMAT(purchase_datetime, '%Y-%m') AS sales_month,
             COUNT(*) AS ticket_count,
             COALESCE(SUM(sold_price), 0) AS revenue
-        FROM tickets
+        FROM Ticket
         WHERE LOWER(airline_name) = LOWER(?)
-          AND purchased_at IS NOT NULL
-          AND datetime(purchased_at) >= datetime(?)
-          AND datetime(purchased_at) < datetime(?)
-        GROUP BY substr(purchased_at, 1, 7)
+          AND purchase_datetime IS NOT NULL
+          AND purchase_datetime >= ?
+          AND purchase_datetime < ?
+        GROUP BY DATE_FORMAT(purchase_datetime, '%Y-%m')
         ORDER BY sales_month
         """,
         (
             airline,
-            one_year_ago.isoformat(),
-            last_year_end.isoformat()
+            one_year_ago,
+            last_year_end
         )
     ).fetchall()
 

@@ -21,21 +21,25 @@
         <h2>Register an Airport</h2>
 
         <form method="POST" action="{{ url_for('staff.manage_airports') }}">
-            <label for="airport_code">Airport Code</label>
-            <input id="airport_code" name="airport_code"
-                   type="text" maxlength="10" required>
+            <label for="name">Airport Name</label>
+            <input id="name" name="name"
+                   type="text" maxlength="100" required>
 
-            <label for="airport_name">Airport Name</label>
-            <input id="airport_name" name="airport_name"
-                   type="text" maxlength="120" required>
+            <label for="city">City</label>
+            <input id="city" name="city"
+                   type="text" maxlength="100" required>
 
-            <label for="airport_city">City</label>
-            <input id="airport_city" name="airport_city"
-                   type="text" maxlength="120" required>
+            <label for="country">Country</label>
+            <input id="country" name="country"
+                   type="text" maxlength="100" required>
 
-            <label for="airport_country">Country</label>
-            <input id="airport_country" name="airport_country"
-                   type="text" maxlength="120" required>
+            <label for="type">Airport Type</label>
+            <select id="type" name="type" required>
+                <option value="">Select airport type</option>
+                <option value="domestic">Domestic</option>
+                <option value="international">International</option>
+                <option value="both">Both</option>
+            </select>
 
             <button type="submit">Add Airport</button>
         </form>
@@ -49,8 +53,9 @@
     {% if airports %}
         {% for airport in airports %}
             <article class="flight-rating-card">
-                <h3>{{ airport.airport_code }} — {{ airport.airport_name }}</h3>
-                <p>{{ airport.airport_city }}, {{ airport.airport_country }}</p>
+                <h3>{{ airport.name }}</h3>
+                <p>{{ airport.city }}, {{ airport.country }}</p>
+                <p><strong>Type:</strong> {{ airport.type|capitalize }}</p>
             </article>
         {% endfor %}
     {% else %}
