@@ -76,6 +76,7 @@
 
                         {% if session.get("user_type") == "staff" %}
                             <a href="{{ url_for('staff.home') }}">Staff Portal</a>
+                            <a href="{{ url_for('flight_management.create_flight') }}">Create flight</a>
                             <a href="{{ url_for('flight_management.change_status') }}">Change flight status</a>
                             <a href="{{ url_for('reports.flight_ratings') }}">Flight ratings</a>
                             <a href="{{ url_for('airplane.add_airplane') }}">Add airplane</a>
@@ -222,7 +223,7 @@
          ========================================== -->
 
     <script
-        src="{{ url_for('static', filename='main.js') }}?v=2"
+        src="{{ url_for('static', filename='main.js') }}?v=6"
     ></script>
 
     {% block extra_js %}{% endblock %}
