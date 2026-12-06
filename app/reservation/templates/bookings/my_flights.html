@@ -62,7 +62,7 @@
           <td>${{ t.sold_price }}</td>
           <td>
             {% if t.cancellable %}
-            <form method="post" action="{{ url_for('customer.cancel') }}">
+            <form method="post" action="{{ url_for('bookings.cancel') }}">
               <input type="hidden" name="ticket_id" value="{{ t.ticket_id }}">
               <button type="submit" class="danger-button">Cancel trip</button>
             </form>
