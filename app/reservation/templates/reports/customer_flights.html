@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Flights | Aurelia Airways{% endblock %}
+
+{% block content %}
+<section class="page">
+
+    <a href="{{ url_for('reports.frequent_customers') }}" class="back-link">← Frequent customers</a>
+
+    <div class="section-heading">
+        <p class="eyebrow">{{ airline }}</p>
+        <h1>{{ customer.name }}</h1>
+        <p>{{ customer.email }} · Flights taken on {{ airline }}</p>
+    </div>
+
+    {% if flights %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Flight</th><th>From</th><th>To</th><th>Departs</th><th>Arrives</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for f in flights %}
+                <tr>
+                    <td><strong>{{ f.flight_number }}</strong></td>
+                    <td>{{ f.dep_airport }} <span class="muted">({{ f.dep_city }})</span></td>
+                    <td>{{ f.arr_airport }} <span class="muted">({{ f.arr_city }})</span></td>
+                    <td>{{ f.dep_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ f.arr_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ f.status }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="muted">{{ customer.name }} has not taken a {{ airline }} flight yet.</p>
+    {% endif %}
+
+</section>
+{% endblock %}

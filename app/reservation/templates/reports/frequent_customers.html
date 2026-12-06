@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Frequent Customers | Aurelia Airways{% endblock %}
+
+{% block content %}
+<section class="page">
+
+    <a href="{{ url_for('staff.home') }}" class="back-link">← Staff Portal</a>
+
+    <div class="section-heading">
+        <p class="eyebrow">AIRLINE STAFF</p>
+        <h1>Frequent customers</h1>
+        <p>{{ airline }} customers with the most flights in the last year.</p>
+    </div>
+
+    {% if customers %}
+
+    <div class="panel">
+        <p class="eyebrow">MOST FREQUENT CUSTOMER</p>
+        {% for c in top_customers %}
+        <h2>{{ c.name }}</h2>
+        <p class="muted">
+            {{ c.email }} · {{ c.flight_count }}
+            {% if c.flight_count == 1 %}flight{% else %}flights{% endif %}
+        </p>
+        {% endfor %}
+    </div>
+
+    <h2>Top 10 in the last year</h2>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>#</th><th>Name</th><th>Email</th><th>Flights</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for c in customers %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ c.name }}</strong></td>
+                    <td>{{ c.email }}</td>
+                    <td>{{ c.flight_count }}</td>
+                    <td>
+                        <a class="primary-button button-small"
+                           href="{{ url_for('reports.customer_flights', email=c.email) }}">Flights</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+    <p class="muted">No customer has taken a {{ airline }} flight in the last year.</p>
+    {% endif %}
+
+</section>
+{% endblock %}
