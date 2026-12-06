@@ -15,15 +15,20 @@
   </div>
 
   {% if searched %}
+    {# Logged-in customers get a Purchase button on each flight. #}
+    {% set can_buy = session.get('user_type') == 'customer' %}
+
     <h2>{% if trip_type == 'round_trip' %}Outbound flights{% else %}Matching flights{% endif %}</h2>
-    {% with rows = outbound, buyable = false %}{% include 'components/flight_table.html' %}{% endwith %}
+    {% with rows = outbound, buyable = can_buy %}{% include 'components/flight_table.html' %}{% endwith %}
 
     {% if trip_type == 'round_trip' %}
     <h2>Return flights</h2>
-    {% with rows = inbound, buyable = false %}{% include 'components/flight_table.html' %}{% endwith %}
+    {% with rows = inbound, buyable = can_buy %}{% include 'components/flight_table.html' %}{% endwith %}
     {% endif %}
 
+    {% if not can_buy %}
     <p class="muted">Log in as a customer to purchase a ticket.</p>
+    {% endif %}
   {% endif %}
 
 </section>
