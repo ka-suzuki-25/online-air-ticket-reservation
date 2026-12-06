@@ -30,7 +30,6 @@ def add_airport():
             (name,),
             one=True
         ) is not None:
-            # Airport.name is the primary key.
             error = f"Airport {name} already exists."
 
         if error is None:
