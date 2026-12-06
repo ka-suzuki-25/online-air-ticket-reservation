@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Staff | Aurelia Airways{% endblock %}
+{% block title %}Staff Portal | Aurelia Airways{% endblock %}
 {% block content %}
 <section class="page">
 
   <div class="section-heading">
     <p class="eyebrow">AIRLINE STAFF</p>
-    <h1>Staff</h1>
+    <h1>Staff Portal</h1>
     <p>You are signed in for {{ session.get('airline_name') }}.</p>
   </div>
 
@@ -15,6 +15,9 @@
     </a>
     <a href="{{ url_for('reports.flight_ratings') }}">
       <strong>Flight ratings</strong><span>Average ratings and comments</span>
+    </a>
+    <a href="{{ url_for('airplane.add_airplane') }}">
+      <strong>Add airplane</strong><span>Add to your airline's fleet</span>
     </a>
     <a href="{{ url_for('airport.add_airport') }}">
       <strong>Add airport</strong><span>Register a new airport</span>

@@ -119,6 +119,82 @@ a {
 }
 
 /* ==========================================
+   ACCOUNT MENU (HEADER)
+   <details class="account-menu"> opens on click; no JS needed.
+   ========================================== */
+
+.account-menu {
+    position: relative;
+}
+
+.account-menu summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 19px;
+    border: 1px solid var(--gold);
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* hide the default disclosure triangle */
+.account-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+/* small arrow that flips when the menu is open */
+.account-menu summary::after {
+    content: "▾";
+    font-size: 11px;
+    transition: transform 0.2s ease;
+}
+
+.account-menu[open] summary::after {
+    transform: rotate(180deg);
+}
+
+.account-menu summary:hover,
+.account-menu[open] summary {
+    background: var(--gold);
+    color: var(--navy);
+}
+
+.account-menu-list {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 230px;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 0;
+    background: var(--white);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+    z-index: 20;
+}
+
+.main-nav .account-menu-list a {
+    padding: 11px 20px;
+    color: var(--navy);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.main-nav .account-menu-list a:hover {
+    background: rgba(0, 0, 0, 0.04);
+    color: var(--gold);
+}
+
+.main-nav .account-menu-list .account-menu-signout {
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+/* ==========================================
    FLASH MESSAGES
    ========================================== */
 

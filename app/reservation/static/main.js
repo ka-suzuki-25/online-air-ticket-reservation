@@ -10,6 +10,17 @@ document.addEventListener("DOMContentLoaded", function () {
             dateInput.min = today;
         });
 
+    // Account menu: close it when clicking anywhere outside it.
+    const accountMenu = document.querySelector(".account-menu");
+
+    if (accountMenu) {
+        document.addEventListener("click", function (event) {
+            if (!accountMenu.contains(event.target)) {
+                accountMenu.removeAttribute("open");
+            }
+        });
+    }
+
 });
 
 

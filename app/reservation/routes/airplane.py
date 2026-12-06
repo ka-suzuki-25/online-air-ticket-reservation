@@ -9,11 +9,6 @@ bp = Blueprint("airplane", __name__, url_prefix="/staff/airplane")
 @bp.route("/new", methods=["GET", "POST"])
 @staff_required
 def add_airplane():
-    """Staff add an airplane to their own airline. The page also lists every
-    airplane the airline owns (the confirmation view the project asks for)."""
-
-    # The airline comes from the session, never from the form, so staff
-    # can only add airplanes to the airline they work for.
     airline = session["airline_name"]
 
     if request.method == "POST":
@@ -32,10 +27,11 @@ def add_airplane():
         elif len(airplane_id) > 50 or len(manufacturer) > 100:
             error = "Airplane ID or manufacturer is too long."
         else:
-            # TODO(SQL): check whether this airline already has an airplane
-            # with this airplane_id ((airline_name, airplane_id) is the key).
-            # Use query(..., one=True); it returns None when there is no row.
-            existing = None
+            existing = query(
+                "SELECT * FROM Airplane WHERE airline_name = %s AND airplane_id = %s",
+                (airline, airplane_id),
+                one=True,
+            )
             if existing is not None:
                 error = f"Airplane {airplane_id} already exists for {airline}."
 
@@ -43,6 +39,13 @@ def add_airplane():
             # TODO(SQL): insert the new airplane for this airline:
             # airline, airplane_id, num_seats, manufacturer, age.
             # Use execute(...).
+            execute(
+                """
+                INSERT INTO Airplane (airline_name, airplane_id, num_seats, manufacturer, age)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (airline, airplane_id, num_seats, manufacturer, age)
+            )
 
             flash(f"Airplane {airplane_id} was added to {airline}.", "success")
             return redirect(url_for("airplane.add_airplane"))
@@ -52,7 +55,10 @@ def add_airplane():
     # TODO(SQL): all airplanes owned by this airline, for the table below the
     # form. Each row needs airplane_id, num_seats, manufacturer and age.
     # Use query(...); it returns a list of dicts.
-    airplanes = []
+    airplanes = query(
+                "SELECT airplane_id, num_seats, manufacturer, age FROM Airplane WHERE airline_name = %s Order BY airplane_id",
+                (airline,)
+            )
 
     return render_template(
         "airplane/add_airplane.html",
