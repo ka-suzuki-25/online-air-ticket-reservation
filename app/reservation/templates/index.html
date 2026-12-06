@@ -42,47 +42,9 @@ Aurelia Airways | Discover Your Journey
         <p>Find your next destination with Aurelia Airways.</p>
     </div>
 
-    <form class="flight-search" id="flightSearchForm">
-
-        <div class="field">
-            <label for="departure">FROM</label>
-            <input
-                type="text"
-                id="departure"
-                name="departure"
-                placeholder="Departure city or airport"
-                required
-            >
-        </div>
-
-        <div class="field">
-            <label for="arrival">TO</label>
-            <input
-                type="text"
-                id="arrival"
-                name="arrival"
-                placeholder="Destination city or airport"
-                required
-            >
-        </div>
-
-        <div class="field">
-            <label for="travel-date">DEPARTURE DATE</label>
-            <input
-                type="date"
-                id="travel-date"
-                name="travel_date"
-                required
-            >
-        </div>
-
-        <button type="submit" class="primary-button search-button">
-            Search Flights <span>→</span>
-        </button>
-
-    </form>
-
-    <p id="search-message" class="message" aria-live="polite"></p>
+    {% with action = url_for('public.search') %}
+        {% include "_search_form.html" %}
+    {% endwith %}
 
 </section>
 
@@ -143,4 +105,3 @@ Aurelia Airways | Discover Your Journey
 
 </section>
 
-{% endblock %}
