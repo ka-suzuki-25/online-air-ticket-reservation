@@ -1,20 +1,26 @@
 {% extends 'base.html' %}
-{% block title %}Staff | Aurelia Airways{% endblock %}
+{% block title %}Staff Portal | Aurelia Airways{% endblock %}
 {% block content %}
 <section class="page">
 
   <div class="section-heading">
     <p class="eyebrow">AIRLINE STAFF</p>
-    <h1>Staff</h1>
-    <p>You are signed in for {{ session.get('airline_name') }}.</p>
+    <h1>Staff Portal</h1>
+    <p>You are signed in for {{ airline }}.</p>
   </div>
 
   <div class="cards">
+    <a href="{{ url_for('flight_management.create_flight') }}">
+      <strong>Create flight</strong><span>Schedule a new flight</span>
+    </a>
     <a href="{{ url_for('flight_management.change_status') }}">
       <strong>Change flight status</strong><span>On time, delayed or canceled</span>
     </a>
     <a href="{{ url_for('reports.flight_ratings') }}">
       <strong>Flight ratings</strong><span>Average ratings and comments</span>
+    </a>
+    <a href="{{ url_for('airplane.add_airplane') }}">
+      <strong>Add airplane</strong><span>Add to your airline's fleet</span>
     </a>
     <a href="{{ url_for('airport.add_airport') }}">
       <strong>Add airport</strong><span>Register a new airport</span>
@@ -23,6 +29,75 @@
       <strong>Add staff</strong><span>Create an account for a colleague</span>
     </a>
   </div>
+
+  <!-- 1. VIEW FLIGHTS: next 30 days by default, or filtered -->
+  <h2 id="flights">{{ airline }} flights</h2>
+
+  <div class="panel">
+    <form class="form-grid" method="get" action="{{ url_for('staff.home') }}#flights">
+      <div class="field">
+        <label for="date-from">FROM DATE</label>
+        <input type="date" id="date-from" name="date_from" value="{{ date_from }}">
+      </div>
+      <div class="field">
+        <label for="date-to">TO DATE</label>
+        <input type="date" id="date-to" name="date_to" value="{{ date_to }}">
+      </div>
+      <div class="field">
+        <label for="source">SOURCE</label>
+        <input id="source" name="source" value="{{ source }}" placeholder="City or airport">
+      </div>
+      <div class="field">
+        <label for="destination">DESTINATION</label>
+        <input id="destination" name="destination" value="{{ destination }}" placeholder="City or airport">
+      </div>
+      <button type="submit" class="primary-button">Apply <span>→</span></button>
+    </form>
+  </div>
+
+  {% if filtered %}
+  <h2>Matching flights</h2>
+  {% else %}
+  <h2>Next 30 days <span class="muted">({{ today }} – {{ thirty_days }})</span></h2>
+  {% endif %}
+
+  {% if flights %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Flight</th><th>From</th><th>To</th><th>Departs</th><th>Arrives</th>
+            <th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for f in flights %}
+        <tr>
+          <td><strong>{{ f.flight_number }}</strong></td>
+          <td>{{ f.dep_airport }} <span class="muted">({{ f.dep_city }})</span></td>
+          <td>{{ f.arr_airport }} <span class="muted">({{ f.arr_city }})</span></td>
+          <td>{{ f.dep_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>{{ f.arr_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>{{ f.status }}</td>
+          <td>
+            <a class="primary-button button-small"
+               href="{{ url_for('flight_management.flight_customers',
+                                flight_number=f.flight_number,
+                                dep_datetime=f.dep_datetime) }}">Customers</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No flights found.</p>
+  {% endif %}
+
+  {% if filtered %}
+  <p class="muted">
+    Showing current, future and past flights that match your filters.
+    <a href="{{ url_for('staff.home') }}#flights">Reset to next 30 days</a>
+  </p>
+  {% endif %}
 
 </section>
 {% endblock %}

@@ -20,12 +20,12 @@
 
   <div class="field">
     <label for="dep-date">DEPARTURE DATE</label>
-    <input type="date" id="dep-date" name="dep_date" value="{{ dep_date }}">
+    <input type="date" id="dep-date" name="dep_date" value="{{ dep_date }}" data-min-today>
   </div>
 
   <div class="field">
     <label for="return-date">RETURN DATE</label>
-    <input type="date" id="return-date" name="return_date" value="{{ return_date }}">
+    <input type="date" id="return-date" name="return_date" value="{{ return_date }}" data-min-today>
   </div>
 
   <button type="submit" class="primary-button">Search <span>→</span></button>

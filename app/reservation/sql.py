@@ -12,11 +12,12 @@ def query(sql, args=(), one=False):
     conn = get_db()
     with conn.cursor() as cur:
         cur.execute(sql, args)
-        rows = cur.fetchall()
+        if one:
+            result = cur.fetchone()
+        else:
+            result = cur.fetchall()
     conn.commit()
-    if one:
-        return rows[0] if rows else None
-    return rows
+    return result
 
 
 def execute(sql, args=()):

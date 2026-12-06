@@ -20,7 +20,7 @@
 
     <link
         rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}?v=16"
+        href="{{ url_for('static', filename='css/style.css') }}?v=17"
     >
 
     {% block extra_css %}{% endblock %}
@@ -65,20 +65,35 @@
             <!-- AUTHENTICATED USER -->
             {% if session.get("username") %}
 
-                <!-- Account link: customer home or staff home -->
-                <a
-                    class="welcome-text"
-                    href="{{ url_for('staff.home') if session.get('user_type') == 'staff' else url_for('customer.home') }}"
-                >
-                    {{ session.get("username") }}
-                </a>
+                <!-- ACCOUNT MENU: click the account name to open it -->
+                <details class="account-menu">
 
-                <a
-                    class="nav-button"
-                    href="{{ url_for('auth.logout') }}"
-                >
-                    Sign out
-                </a>
+                    <summary class="welcome-text">
+                        {{ session.get("username") }}
+                    </summary>
+
+                    <div class="account-menu-list">
+
+                        {% if session.get("user_type") == "staff" %}
+                            <a href="{{ url_for('staff.home') }}">Staff Portal</a>
+                            <a href="{{ url_for('flight_management.create_flight') }}">Create flight</a>
+                            <a href="{{ url_for('flight_management.change_status') }}">Change flight status</a>
+                            <a href="{{ url_for('reports.flight_ratings') }}">Flight ratings</a>
+                            <a href="{{ url_for('airplane.add_airplane') }}">Add airplane</a>
+                            <a href="{{ url_for('airport.add_airport') }}">Add airport</a>
+                            <a href="{{ url_for('auth.staff_register') }}">Add staff</a>
+                        {% else %}
+                            <a href="{{ url_for('customer.home') }}">My Account</a>
+                            <a href="{{ url_for('bookings.my_flights') }}">My flights</a>
+                            <a href="{{ url_for('reviews.previous_flights') }}">Previous flights &amp; reviews</a>
+                            <a href="{{ url_for('spending.dashboard') }}">My spending</a>
+                        {% endif %}
+
+                        <a class="account-menu-signout" href="{{ url_for('auth.logout') }}">Sign out</a>
+
+                    </div>
+
+                </details>
 
             {% else %}
 
@@ -208,7 +223,7 @@
          ========================================== -->
 
     <script
-        src="{{ url_for('static', filename='main.js') }}?v=1"
+        src="{{ url_for('static', filename='main.js') }}?v=6"
     ></script>
 
     {% block extra_js %}{% endblock %}

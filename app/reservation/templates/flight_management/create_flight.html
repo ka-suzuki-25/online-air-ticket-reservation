@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Create Flight | Aurelia Airways{% endblock %}
+
+{% block content %}
+<section class="page">
+
+    <a href="{{ url_for('staff.home') }}" class="back-link">← Staff Portal</a>
+
+    <div class="section-heading">
+        <p class="eyebrow">AIRLINE STAFF</p>
+        <h1>Create a flight</h1>
+        <p>The new flight will be operated by {{ airline }}.</p>
+    </div>
+
+    <div class="panel">
+        <form method="post" class="form-grid">
+
+            <div class="field">
+                <label for="flight_number">Flight number</label>
+                <input type="text" id="flight_number" name="flight_number" maxlength="30"
+                       placeholder="B6101" value="{{ request.form.get('flight_number', '') }}" required>
+            </div>
+
+            <div class="field">
+                <label for="dep_airport">From</label>
+                <select id="dep_airport" name="dep_airport" required>
+                    <option value="">Choose an airport</option>
+                    {% for a in airports %}
+                    <option value="{{ a.name }}"
+                            {% if request.form.get('dep_airport') == a.name %}selected{% endif %}>
+                        {{ a.name }} ({{ a.city }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="arr_airport">To</label>
+                <select id="arr_airport" name="arr_airport" required>
+                    <option value="">Choose an airport</option>
+                    {% for a in airports %}
+                    <option value="{{ a.name }}"
+                            {% if request.form.get('arr_airport') == a.name %}selected{% endif %}>
+                        {{ a.name }} ({{ a.city }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="dep_datetime">Departure</label>
+                <input type="datetime-local" id="dep_datetime" name="dep_datetime" data-min-today
+                       value="{{ request.form.get('dep_datetime', '') }}" required>
+            </div>
+
+            <div class="field">
+                <label for="arr_datetime">Arrival</label>
+                <input type="datetime-local" id="arr_datetime" name="arr_datetime" data-min-today
+                       value="{{ request.form.get('arr_datetime', '') }}" required>
+            </div>
+
+            <div class="field">
+                <label for="airplane_id">Airplane</label>
+                <select id="airplane_id" name="airplane_id" required>
+                    <option value="">Choose an airplane</option>
+                    {% for p in airplanes %}
+                    <option value="{{ p.airplane_id }}"
+                            {% if request.form.get('airplane_id') == p.airplane_id|string %}selected{% endif %}>
+                        {{ p.airplane_id }} ({{ p.num_seats }} seats)
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="base_price">Base price ($)</label>
+                <input type="number" id="base_price" name="base_price" min="0" step="0.01"
+                       placeholder="350.00" value="{{ request.form.get('base_price', '') }}" required>
+            </div>
+
+            <div class="field">
+                <label for="status">Status</label>
+                <select id="status" name="status" required>
+                    {% for s in statuses %}
+                    <option value="{{ s }}"
+                            {% if request.form.get('status', 'on time') == s %}selected{% endif %}>
+                        {{ s }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="primary-button">Create Flight <span>→</span></button>
+
+        </form>
+    </div>
+
+</section>
+{% endblock %}

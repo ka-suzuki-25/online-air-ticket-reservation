@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Add Airplane | Aurelia Airways{% endblock %}
+
+{% block content %}
+<section class="page">
+
+    <a href="{{ url_for('staff.home') }}" class="back-link">← Staff</a>
+
+    <div class="section-heading">
+        <p class="eyebrow">AIRLINE STAFF</p>
+        <h1>Add an airplane</h1>
+        <p>The new airplane will be added to the {{ airline }} fleet.</p>
+    </div>
+
+    <div class="panel">
+        <form method="post" class="form-grid">
+
+            <div class="field">
+                <label for="airplane_id">Airplane ID</label>
+                <input type="text" id="airplane_id" name="airplane_id" maxlength="50"
+                       placeholder="4" value="{{ request.form.get('airplane_id', '') }}" required>
+            </div>
+
+            <div class="field">
+                <label for="num_seats">Number of seats</label>
+                <input type="number" id="num_seats" name="num_seats" min="1" step="1"
+                       placeholder="180" value="{{ request.form.get('num_seats', '') }}" required>
+            </div>
+
+            <div class="field">
+                <label for="manufacturer">Manufacturer</label>
+                <input type="text" id="manufacturer" name="manufacturer" maxlength="100"
+                       placeholder="Airbus" value="{{ request.form.get('manufacturer', '') }}" required>
+            </div>
+
+            <div class="field">
+                <label for="age">Age (years)</label>
+                <input type="number" id="age" name="age" min="0" step="1"
+                       placeholder="3" value="{{ request.form.get('age', '') }}" required>
+            </div>
+
+            <button type="submit" class="primary-button">Add Airplane <span>→</span></button>
+
+        </form>
+    </div>
+
+    <!-- Confirmation view: every airplane this airline owns -->
+    <div class="panel">
+        <h2>{{ airline }} fleet</h2>
+
+        {% if airplanes %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Airplane ID</th><th>Seats</th><th>Manufacturer</th><th>Age</th></tr>
+                </thead>
+                <tbody>
+                    {% for a in airplanes %}
+                    <tr>
+                        <td>{{ a.airplane_id }}</td>
+                        <td>{{ a.num_seats }}</td>
+                        <td>{{ a.manufacturer }}</td>
+                        <td>{{ a.age }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="muted">No airplanes found for {{ airline }}.</p>
+        {% endif %}
+    </div>
+
+</section>
+{% endblock %}

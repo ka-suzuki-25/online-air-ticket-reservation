@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Flight customers | Aurelia Airways{% endblock %}
+{% block content %}
+<section class="page">
+
+  <a href="{{ url_for('staff.home') }}#flights" class="back-link">← Staff Portal</a>
+
+  <div class="section-heading">
+    <p class="eyebrow">{{ airline }}</p>
+    <h1>Customers on {{ flight.flight_number }}</h1>
+    <p>
+      {{ flight.dep_airport }} → {{ flight.arr_airport }}
+      · Departs {{ flight.dep_datetime.strftime('%Y-%m-%d %H:%M') }}
+      · Arrives {{ flight.arr_datetime.strftime('%Y-%m-%d %H:%M') }}
+      · {{ flight.status }}
+    </p>
+  </div>
+
+  {% if customers %}
+  <p class="muted">
+    {{ customers|length }} {% if customers|length == 1 %}customer{% else %}customers{% endif %}
+  </p>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Ticket</th><th>Name</th><th>Email</th><th>Paid</th><th>Purchased</th></tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+        <tr>
+          <td>{{ c.ticket_id }}</td>
+          <td>{{ c.name }}</td>
+          <td>{{ c.email }}</td>
+          <td>${{ c.sold_price }}</td>
+          <td>{{ c.purchase_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No customers have bought a ticket for this flight yet.</p>
+  {% endif %}
+
+</section>
+{% endblock %}

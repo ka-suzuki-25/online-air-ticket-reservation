@@ -1,14 +1,26 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // Departure and return dates cannot be set before today.
+    // Inputs marked with data-min-today cannot be set before today.
+    // date inputs take 'YYYY-MM-DD'; datetime-local inputs need a time too.
     const today = localDateToday();
 
     document
-        .querySelectorAll('input[name="dep_date"], input[name="return_date"]')
-        .forEach(function (dateInput) {
-            dateInput.min = today;
+        .querySelectorAll("[data-min-today]")
+        .forEach(function (input) {
+            input.min = input.type === "datetime-local" ? today + "T00:00" : today;
         });
+
+    // Account menu: close it when clicking anywhere outside it.
+    const accountMenu = document.querySelector(".account-menu");
+
+    if (accountMenu) {
+        document.addEventListener("click", function (event) {
+            if (!accountMenu.contains(event.target)) {
+                accountMenu.removeAttribute("open");
+            }
+        });
+    }
 
 });
 
