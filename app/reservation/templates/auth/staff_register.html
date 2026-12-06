@@ -1,88 +1,168 @@
 
 {% extends "base.html" %}
 
-{% block title %}Staff Registration | Aurelia Airways{% endblock %}
+{% block title %}Add Staff | Aurelia Airways{% endblock %}
 
 {% block content %}
 
-<section class="form-page">
+<!-- Same layout as airport/add_airport.html (staff task form) -->
+<section>
 
-    <div class="form-heading">
-        <p class="eyebrow">AIRLINE STAFF ACCOUNT</p>
-        <h1>Welcome to the team.</h1>
-        <p>Register your airline staff account.</p>
-    </div>
+    <div class="auth-panel">
 
-<form class="registration-form"
-      method="POST"
-      action="{{ url_for('auth.staff_register') }}">
-        <div class="form-grid">
+        <div class="auth-form-container">
 
-            <div class="form-field">
-                <label for="username">Username *</label>
-                <input type="text" id="username"
-                       name="username" required>
-            </div>
+            <a href="{{ url_for('staff.home') }}" class="back-link">← Staff</a>
 
-            <div class="form-field">
-                <label for="first_name">First Name *</label>
-                <input type="text" id="first_name"
-                       name="first_name" required>
-            </div>
+            <p class="eyebrow">NEW STAFF</p>
 
-            <div class="form-field">
-                <label for="last_name">Last Name *</label>
-                <input type="text" id="last_name"
-                       name="last_name" required>
-            </div>
+            <h2>Add a staff member</h2>
 
-            <div class="form-field">
-                <label for="email">Email Address *</label>
-                <input type="email" id="email"
-                       name="email" required>
-            </div>
+            <p class="auth-subtitle">
+                The new account will work for {{ session.get('airline_name') }}.
+            </p>
 
-            <div class="form-field full-width">
-                <label for="airline">Airline Name *</label>
-                <input type="text" id="airline"
-                       name="airline" required>
-            </div>
-            <div class="form-field full-width">
-    <label for="invitation_code">Staff Invitation Code *</label>
-    <input
-        type="password"
-        id="invitation_code"
-        name="invitation_code"
-        autocomplete="off"
-        required
-    >
-</div>
+            <form method="POST"
+                  action="{{ url_for('auth.staff_register') }}"
+                  class="auth-form">
 
-            <div class="form-field">
-                <label for="password">Password *</label>
-                <input type="password" id="password"
-                       name="password" minlength="8" required>
-            </div>
+                <div class="field">
+                    <label for="username">Username</label>
 
-            <div class="form-field">
-                <label for="confirm_password">Confirm Password *</label>
-                <input type="password" id="confirm_password"
-                       name="confirm_password" minlength="8" required>
-            </div>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="3–30 letters, numbers or _"
+                        maxlength="30"
+                        autocomplete="username"
+                        value="{{ request.form.get('username', '') }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-row">
+
+                    <div class="field">
+                        <label for="first_name">First name</label>
+
+                        <input
+                            type="text"
+                            id="first_name"
+                            name="first_name"
+                            placeholder="First name"
+                            maxlength="100"
+                            autocomplete="given-name"
+                            value="{{ request.form.get('first_name', '') }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="last_name">Last name</label>
+
+                        <input
+                            type="text"
+                            id="last_name"
+                            name="last_name"
+                            placeholder="Last name"
+                            maxlength="100"
+                            autocomplete="family-name"
+                            value="{{ request.form.get('last_name', '') }}"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <div class="form-row">
+
+                    <div class="field">
+                        <label for="date_of_birth">Date of birth</label>
+
+                        <input
+                            type="date"
+                            id="date_of_birth"
+                            name="date_of_birth"
+                            autocomplete="bday"
+                            value="{{ request.form.get('date_of_birth', '') }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="phone_number">Phone number</label>
+
+                        <input
+                            type="tel"
+                            id="phone_number"
+                            name="phone_number"
+                            placeholder="Optional"
+                            maxlength="20"
+                            autocomplete="tel"
+                            value="{{ request.form.get('phone_number', '') }}"
+                        >
+                    </div>
+
+                </div>
+
+                <div class="field">
+                    <label for="email">Email address</label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="you@example.com"
+                        maxlength="150"
+                        autocomplete="email"
+                        value="{{ request.form.get('email', '') }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-row">
+
+                    <div class="field">
+                        <label for="password">Password</label>
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="At least 8 characters"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="confirm_password">Confirm password</label>
+
+                        <input
+                            type="password"
+                            id="confirm_password"
+                            name="confirm_password"
+                            placeholder="Enter it again"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <button type="submit"
+                        class="primary-button auth-submit">
+                    Add Staff <span>→</span>
+                </button>
+
+            </form>
 
         </div>
 
-        <button type="submit" class="register-button">
-            Create Staff Account
-        </button>
-
-        <p class="form-back">
-            <a href="{{ url_for('auth.register') }}">
-                ← Back to registration options
-            </a>
-        </p>
-
-    </form>
+    </div>
 
 </section>
 

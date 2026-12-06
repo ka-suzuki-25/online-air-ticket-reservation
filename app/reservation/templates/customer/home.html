@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}My home | Aurelia Airways{% endblock %}
+{% block content %}
+<section class="page">
+
+  <div class="section-heading">
+    <p class="eyebrow">MY ACCOUNT</p>
+    <h1>Welcome{% if me %}, {{ me.name }}{% endif %}</h1>
+  </div>
+
+  <div class="cards">
+    <a href="{{ url_for('customer.my_flights') }}">
+      <strong>View my flights</strong><span>Tickets you have purchased</span>
+    </a>
+    <a href="{{ url_for('customer.search') }}">
+      <strong>Search for flights</strong><span>Find and buy a ticket</span>
+    </a>
+    <a href="{{ url_for('reviews.previous_flights') }}">
+      <strong>Previous flights &amp; reviews</strong><span>Rate and comment on past trips</span>
+    </a>
+    <a href="{{ url_for('spending.dashboard') }}">
+      <strong>Track my spending</strong><span>Totals and month-by-month chart</span>
+    </a>
+  </div>
+
+  <h2>Your next trips</h2>
+  {% if upcoming %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Ticket</th><th>Airline</th><th>Flight</th><th>From</th><th>To</th>
+            <th>Departs</th><th>Status</th><th>Paid</th></tr>
+      </thead>
+      <tbody>
+        {% for t in upcoming %}
+        <tr>
+          <td>{{ t.ticket_id }}</td>
+          <td>{{ t.airline_name }}</td>
+          <td>{{ t.flight_number }}</td>
+          <td>{{ t.dep_airport }}</td>
+          <td>{{ t.arr_airport }}</td>
+          <td>{{ t.dep_datetime }}</td>
+          <td>{{ t.status }}</td>
+          <td>${{ t.sold_price }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">You have no upcoming flights yet.</p>
+  {% endif %}
+
+</section>
+{% endblock %}

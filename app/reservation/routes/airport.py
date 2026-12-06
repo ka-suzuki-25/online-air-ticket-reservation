@@ -1,20 +1,17 @@
-import pymysql
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, redirect, render_template, request, url_for
 
-from ..database import get_db
+from .auth import staff_required
+from ..sql import query, execute
 
-airport_bp = Blueprint("airport", __name__, url_prefix="/staff/airport")
+bp = Blueprint("airport", __name__, url_prefix="/staff/airport")
 
 
 AIRPORT_TYPES = ["domestic", "international", "both"]
 
 
-@airport_bp.route("/new", methods=["GET", "POST"])
+@bp.route("/new", methods=["GET", "POST"])
+@staff_required
 def add_airport():
-    if session.get("user_role") != "staff":
-        flash("Only airline staff can add a airport.", "error")
-        return redirect(url_for("hello"))
-
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         city = request.form.get("city", "").strip()
@@ -28,26 +25,25 @@ def add_airport():
             error = "Please choose a valid airport type."
         elif len(name) > 100 or len(city) > 100 or len(country) > 100:
             error = "Each field must be 100 characters or fewer."
+        elif query(
+            "SELECT name FROM Airport WHERE name = %s",
+            (name,),
+            one=True
+        ) is not None:
+            # Airport.name is the primary key.
+            error = f"Airport {name} already exists."
 
         if error is None:
-            db = get_db()
-            try:
-                with db.cursor() as cursor:
-                    cursor.execute(
-                        """
-                        INSERT INTO Airport (name, city, country, type) 
-                        VALUES (%s, %s, %s, %s)
-                        """, 
-                        (name, city, country, airport_type)
-                    )
-                db.commit()
-                flash(f"Airport {name} was added.", "success")
-                return redirect(url_for("airport.add_airport"))
-            except pymysql.err.IntegrityError:
-                # An airport with the same name (primary key) already exists.
-                db.rollback()
-                error = f"Airport {name} already exists."
+            execute(
+                """
+                INSERT INTO Airport (name, city, country, type)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (name, city, country, airport_type)
+            )
+            flash(f"Airport {name} was added.", "success")
+            return redirect(url_for("airport.add_airport"))
 
         flash(error, "error")
 
-    return render_template("airport/new.html", airport_types=AIRPORT_TYPES)
+    return render_template("airport/add_airport.html", airport_types=AIRPORT_TYPES)

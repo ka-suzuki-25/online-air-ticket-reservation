@@ -43,7 +43,7 @@ Aurelia Airways | Discover Your Journey
     </div>
 
     {% with action = url_for('public.search') %}
-        {% include "_search_form.html" %}
+        {% include 'components/search_form.html' %}
     {% endwith %}
 
 </section>
@@ -105,3 +105,5 @@ Aurelia Airways | Discover Your Journey
 
 </section>
 
+
+{% endblock %}

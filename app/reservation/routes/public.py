@@ -3,8 +3,7 @@
 Anyone, logged in or not, can search future flights and check flight status.
 """
 from flask import Blueprint, render_template, request
-
-from .flights import current_price, flight_status, search_flights, seats_left
+from ..flights import current_price, flight_status, search_flights, seats_left
 
 bp = Blueprint("public", __name__)
 
@@ -33,7 +32,7 @@ def search():
             inbound = search_flights(destination, source, return_date)
 
     return render_template(
-        "search.html",
+        "public/search.html",
         searched=searched, trip_type=trip_type, source=source,
         destination=destination, dep_date=dep_date, return_date=return_date,
         outbound=outbound, inbound=inbound,
@@ -54,7 +53,7 @@ def status():
         results = flight_status(airline_name, flight_number, on_date)
 
     return render_template(
-        "status.html",
+        "public/status.html",
         searched=searched, airline_name=airline_name,
         flight_number=flight_number, on_date=on_date, results=results,
     )

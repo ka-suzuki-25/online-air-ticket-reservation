@@ -60,3 +60,13 @@ INSERT INTO Ticket VALUES
  'debit', '4111111111111111', 'Alice Wang', '2028-06-30', '2026-09-15 16:00:00'),
 (1009, 'Jet Blue', 'B6102', '2026-10-05 14:00:00', 'bob@gmail.com', 280.00,
  'credit', '5500000000000004', 'Bob Chen', '2027-09-30', '2026-09-16 11:20:00');
+
+ INSERT INTO Review VALUES
+('alice@gmail.com', 'Delta Air Lines', 'DL102', '2027-05-03 11:00:00', 4.5, 'Good service and an enjoyable journey.'),
+('bob@gmail.com', 'Jet Blue', 'B6201', '2027-01-16 13:00:00', 5.0, 'Comfortable seats and friendly cabin crew.'),
+('carol@gmail.com', 'Etihad Airways', 'EY101', '2028-01-16 09:00:00', 5.0, 'Very comfortable flight with excellent service.'),
+('alice@gmail.com', 'Delta Air Lines', 'DL101', '2027-03-14 08:00:00', 4.0, 'Great international flight experience.'),
+('bob@gmail.com', 'Jet Blue', 'B6101', '2026-09-10 10:00:00', 5.0, 'Excellent service and comfortable journey.'),
+('alice@gmail.com', 'Jet Blue', 'B6102', '2026-10-05 14:00:00', 4.5, 'The flight was smooth and the staff were helpful.'),
+('carol@gmail.com', 'Jet Blue', 'B6101', '2027-01-16 10:00:00', 4.0, 'Good experience. Boarding was quick and easy.'),
+('carol@gmail.com', 'Etihad Airways', 'EY100', '2027-06-17 22:00:00', 5.0, 'Excellent hospitality throughout the flight.');

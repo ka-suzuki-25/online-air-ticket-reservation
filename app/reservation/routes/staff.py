@@ -1,123 +1,117 @@
-
 from flask import (
     Blueprint,
     render_template,
     redirect,
     url_for,
     flash,
-    session
+    session,
+    request
 )
 
-from ..database import get_db
+from .auth import staff_required
+from ..sql import execute, query
+
+bp = Blueprint("staff", __name__, url_prefix="/staff")
+
+ALLOWED_STATUS = ("on time", "delayed", "canceled")
 
 
-staff_bp = Blueprint("staff", __name__, url_prefix="/staff")
+@bp.route("/")
+@staff_required
+def home():
+    return render_template("staff/home.html")
 
 
-@staff_bp.route("/ratings")
-def flight_ratings():
+@bp.route("/change-status", methods=("GET", "POST"))
+@staff_required
+def change_status():
+    airline = session["airline_name"]
 
-    # Require an authenticated user.
-    user_id = session.get("user_id")
+    if request.method == "POST":
+        flight_number = (request.form.get("flight_number") or "").strip()
+        dep_datetime = (request.form.get("dep_datetime") or "").strip()
+        new_status = (request.form.get("status") or "").strip()
 
-    if not user_id:
-        flash("Please sign in to access the staff dashboard.", "error")
-        return redirect(url_for("auth.login"))
-
-    db = get_db()
-
-    with db.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT id, first_name, role, airline
-            FROM users
-            WHERE id = ?
-            """,
-            (user_id,)
-        )
-        user = cursor.fetchone()
-
-    # Verify that the account still exists and has the staff role.
-    if user is None or user["role"] != "staff":
-        session.clear()
-        flash("You are not authorized to access the staff dashboard.", "error")
-        return redirect(url_for("home"))
-
-    airline = user["airline"]
-
-    if not airline:
-        flash("Your staff account has no airline assigned.", "error")
-        return redirect(url_for("home"))
-
-    # Retrieve flights belonging to this staff member's airline.
-    with db.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT
-                f.airline_name,
-                f.flight_number,
-                f.dep_datetime,
-                f.dep_airport,
-                f.arr_airport,
-                f.arr_datetime,
-                COUNT(r.rating) AS review_count,
-                ROUND(AVG(r.rating), 2) AS average_rating
-            FROM flights AS f
-            LEFT JOIN reviews AS r
-                ON r.airline_name = f.airline_name
-                AND r.flight_number = f.flight_number
-                AND r.dep_datetime = f.dep_datetime
-            WHERE LOWER(f.airline_name) = LOWER(?)
-            GROUP BY
-                f.airline_name,
-                f.flight_number,
-                f.dep_datetime,
-                f.dep_airport,
-                f.arr_airport,
-                f.arr_datetime
-            ORDER BY f.dep_datetime DESC
-            """,
-            (airline,)
-        )
-        flights = cursor.fetchall()
-
-    # Retrieve every individual review for each flight.
-    flight_details = []
-
-    for flight in flights:
-        with db.cursor() as cursor:
-            cursor.execute(
+        if new_status not in ALLOWED_STATUS:
+            flash("Choose a valid status.", "error")
+        else:
+            # the airline comes from the session, never from the form, so a
+            # member of staff cannot edit another airline's flight
+            changed = execute(
                 """
-                SELECT
-                    r.rating,
-                    r.comment,
-                    r.created_at,
-                    u.first_name,
-                    u.last_name
-                FROM reviews AS r
-                LEFT JOIN users AS u
-                    ON u.email = r.customer_email
-                WHERE r.airline_name = ?
-                    AND r.flight_number = ?
-                    AND r.dep_datetime = ?
-                ORDER BY r.created_at DESC
+                UPDATE Flight
+                   SET status = %s
+                 WHERE airline_name  = %s
+                   AND flight_number = %s
+                   AND dep_datetime  = %s
                 """,
-                (
-                    flight["airline_name"],
-                    flight["flight_number"],
-                    flight["dep_datetime"]
-                )
-            )
-            reviews = cursor.fetchall()
+                (new_status, airline, flight_number, dep_datetime))
+            if changed:
+                flash("Flight %s departing %s is now %s."
+                      % (flight_number, dep_datetime, new_status), "success")
+            else:
+                flash("No flight of %s matched that flight number and "
+                      "departure time." % airline, "error")
+        return redirect(url_for("staff.change_status"))
 
-        flight_details.append({
-            "flight": flight,
-            "reviews": reviews
-        })
+    flights = query(
+        """
+        SELECT flight_number, dep_datetime, arr_datetime,
+               dep_airport, arr_airport, status
+          FROM Flight
+         WHERE airline_name = %s
+         ORDER BY dep_datetime
+        """, (airline,))
+
+    return render_template("staff/change_status.html", flights=flights,
+                           airline=airline, statuses=ALLOWED_STATUS)
+
+
+@bp.route("/ratings")
+@staff_required
+def flight_ratings():
+    airline = session["airline_name"]
+
+    # Flights of this staff member's airline, with review count and average.
+    flights = query(
+        """
+        SELECT f.airline_name, f.flight_number, f.dep_datetime,
+               f.dep_airport, f.arr_airport, f.arr_datetime,
+               COUNT(r.rate)         AS review_count,
+               ROUND(AVG(r.rate), 2) AS average_rating
+          FROM Flight AS f
+          LEFT JOIN Review AS r
+            ON r.airline_name  = f.airline_name
+           AND r.flight_number = f.flight_number
+           AND r.dep_datetime  = f.dep_datetime
+         WHERE f.airline_name = %s
+         GROUP BY f.airline_name, f.flight_number, f.dep_datetime,
+                  f.dep_airport, f.arr_airport, f.arr_datetime
+         ORDER BY f.dep_datetime DESC
+        """, (airline,))
+
+    # Every individual review for each flight.
+    flight_details = []
+    for flight in flights:
+        reviews = query(
+            """
+            SELECT r.rate    AS rating,
+                   r.comment,
+                   c.name    AS first_name
+              FROM Review AS r
+              LEFT JOIN Customer AS c
+                ON c.email = r.customer_email
+             WHERE r.airline_name  = %s
+               AND r.flight_number = %s
+               AND r.dep_datetime  = %s
+            """,
+            (flight["airline_name"], flight["flight_number"],
+             flight["dep_datetime"]))
+        flight_details.append({"flight": flight, "reviews": reviews})
 
     return render_template(
         "staff/flight_ratings.html",
         flight_details=flight_details,
         airline=airline,
-        staff_name=user["first_name"]
+        staff_name=session["username"]
     )

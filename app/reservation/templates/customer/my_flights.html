@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}My flights | Aurelia Airways{% endblock %}
+{% block content %}
+<section class="page">
+
+  <a href="{{ url_for('customer.home') }}" class="back-link">← My Account</a>
+
+  <div class="section-heading">
+    <p class="eyebrow">MY ACCOUNT</p>
+    <h1>My flights</h1>
+  </div>
+
+  <div class="panel">
+    <form class="form-grid" method="get">
+      <div class="field">
+        <label for="show">SHOW</label>
+        <select id="show" name="show">
+          <option value="future" {% if show == 'future' %}selected{% endif %}>Future flights</option>
+          <option value="past"   {% if show == 'past'   %}selected{% endif %}>Past flights</option>
+          <option value="all"    {% if show == 'all'    %}selected{% endif %}>All flights</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="date-from">FROM DATE</label>
+        <input type="date" id="date-from" name="date_from" value="{{ date_from }}">
+      </div>
+      <div class="field">
+        <label for="date-to">TO DATE</label>
+        <input type="date" id="date-to" name="date_to" value="{{ date_to }}">
+      </div>
+      <div class="field">
+        <label for="source">SOURCE</label>
+        <input id="source" name="source" value="{{ source }}" placeholder="City or airport">
+      </div>
+      <div class="field">
+        <label for="destination">DESTINATION</label>
+        <input id="destination" name="destination" value="{{ destination }}" placeholder="City or airport">
+      </div>
+      <button type="submit" class="primary-button">Apply <span>→</span></button>
+    </form>
+  </div>
+
+  <h2>Tickets</h2>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Ticket</th><th>Airline</th><th>Flight</th><th>From</th><th>To</th>
+            <th>Departs</th><th>Arrives</th><th>Status</th><th>Paid</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for t in rows %}
+        <tr>
+          <td>{{ t.ticket_id }}</td>
+          <td>{{ t.airline_name }}</td>
+          <td>{{ t.flight_number }}</td>
+          <td>{{ t.dep_airport }} <span class="muted">({{ t.dep_city }})</span></td>
+          <td>{{ t.arr_airport }} <span class="muted">({{ t.arr_city }})</span></td>
+          <td>{{ t.dep_datetime }}</td>
+          <td>{{ t.arr_datetime }}</td>
+          <td>{{ t.status }}</td>
+          <td>${{ t.sold_price }}</td>
+          <td>
+            {% if t.cancellable %}
+            <form method="post" action="{{ url_for('customer.cancel') }}">
+              <input type="hidden" name="ticket_id" value="{{ t.ticket_id }}">
+              <button type="submit" class="danger-button">Cancel trip</button>
+            </form>
+            {% else %}
+            <span class="muted">Not cancellable</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No tickets matched.</p>
+  {% endif %}
+
+</section>
+{% endblock %}

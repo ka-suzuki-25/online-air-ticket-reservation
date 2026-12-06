@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Search flights | Aurelia Airways{% endblock %}
+{% block content %}
+<section class="page">
+
+  <div class="section-heading">
+    <p class="eyebrow">PLAN YOUR JOURNEY</p>
+    <h1>Search for flights</h1>
+  </div>
+
+  <div class="panel">
+    {% with action = url_for('public.search') %}
+      {% include 'components/search_form.html' %}
+    {% endwith %}
+  </div>
+
+  {% if searched %}
+    <h2>{% if trip_type == 'round_trip' %}Outbound flights{% else %}Matching flights{% endif %}</h2>
+    {% with rows = outbound, buyable = false %}{% include 'components/flight_table.html' %}{% endwith %}
+
+    {% if trip_type == 'round_trip' %}
+    <h2>Return flights</h2>
+    {% with rows = inbound, buyable = false %}{% include 'components/flight_table.html' %}{% endwith %}
+    {% endif %}
+
+    <p class="muted">Log in as a customer to purchase a ticket.</p>
+  {% endif %}
+
+</section>
+{% endblock %}

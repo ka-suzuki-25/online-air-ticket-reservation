@@ -9,6 +9,8 @@ My Previous Flights | Aurelia Airways
 
 <section class="reviews-page">
 
+    <a href="{{ url_for('customer.home') }}" class="back-link">← My Account</a>
+
     <div class="section-heading">
         <p class="eyebrow">YOUR TRAVEL HISTORY</p>
         <h1>My Previous Flights</h1>
@@ -169,7 +171,7 @@ My Previous Flights | Aurelia Airways
                 it will appear here and you can share your experience.
             </p>
 
-            <a href="{{ url_for('home') }}" class="primary-button">
+            <a href="{{ url_for('public.index') }}" class="primary-button">
                 Explore Flights →
             </a>
         </div>

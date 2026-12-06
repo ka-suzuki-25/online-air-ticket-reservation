@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Purchase ticket | Aurelia Airways{% endblock %}
+{% block content %}
+<section class="page">
+
+  <div class="section-heading">
+    <p class="eyebrow">BOOKING</p>
+    <h1>Purchase a ticket</h1>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Airline</th><th>Flight</th><th>From</th><th>To</th>
+            <th>Departs</th><th>Arrives</th><th>Status</th><th>Seats left</th><th>Price</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>{{ flight.airline_name }}</td>
+          <td>{{ flight.flight_number }}</td>
+          <td>{{ flight.dep_airport }} <span class="muted">({{ flight.dep_city }})</span></td>
+          <td>{{ flight.arr_airport }} <span class="muted">({{ flight.arr_city }})</span></td>
+          <td>{{ flight.dep_datetime }}</td>
+          <td>{{ flight.arr_datetime }}</td>
+          <td>{{ flight.status }}</td>
+          <td>{{ seats_left }}</td>
+          <td><strong>${{ price }}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  {% if price > flight.base_price %}
+  <p class="muted">This flight is at least 60% booked, so 25% has been added to
+  the base price of ${{ flight.base_price }}.</p>
+  {% endif %}
+
+  <h2>Payment</h2>
+  <div class="panel">
+    <form class="form-grid" method="post">
+      <input type="hidden" name="airline_name"  value="{{ flight.airline_name }}">
+      <input type="hidden" name="flight_number" value="{{ flight.flight_number }}">
+      <input type="hidden" name="dep_datetime"  value="{{ flight.dep_datetime }}">
+      <div class="field">
+        <label for="card-type">CARD TYPE</label>
+        <select id="card-type" name="card_type" required>
+          <option value="credit">Credit</option>
+          <option value="debit">Debit</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="card-number">CARD NUMBER</label>
+        <input id="card-number" name="card_number" required placeholder="4111111111111111">
+      </div>
+      <div class="field">
+        <label for="name-on-card">NAME ON CARD</label>
+        <input id="name-on-card" name="name_on_card" required>
+      </div>
+      <div class="field">
+        <label for="card-expiration">EXPIRATION DATE</label>
+        <input type="date" id="card-expiration" name="card_expiration" required>
+      </div>
+      <button type="submit" class="primary-button">Pay ${{ price }} <span>→</span></button>
+    </form>
+  </div>
+
+  <p class="muted">The security code is never asked for or stored.</p>
+
+</section>
+{% endblock %}

@@ -15,7 +15,6 @@ def create_app(test_config=None):
 
     if test_config is not None:
         app.config.update(test_config)
-    )
 
     os.makedirs(app.instance_path, exist_ok=True)
 

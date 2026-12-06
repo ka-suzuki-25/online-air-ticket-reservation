@@ -24,7 +24,7 @@
 
         <div class="auth-form-container">
 
-            <a href="{{ url_for('home') }}" class="back-link">
+            <a href="{{ url_for('public.index') }}" class="back-link">
                 ← Back to home
             </a>
 
@@ -82,9 +82,154 @@
                         id="email"
                         name="email"
                         placeholder="you@example.com"
-                        maxlength="254"
+                        maxlength="150"
                         autocomplete="email"
                         value="{{ request.form.get('email', '') }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-row">
+
+                    <div class="field">
+                        <label for="phone_number">Phone number</label>
+
+                        <input
+                            type="tel"
+                            id="phone_number"
+                            name="phone_number"
+                            placeholder="212-555-0101"
+                            maxlength="20"
+                            autocomplete="tel"
+                            value="{{ request.form.get('phone_number', '') }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="date_of_birth">Date of birth</label>
+
+                        <input
+                            type="date"
+                            id="date_of_birth"
+                            name="date_of_birth"
+                            autocomplete="bday"
+                            value="{{ request.form.get('date_of_birth', '') }}"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <!-- ADDRESS (building number, street, city, state) -->
+                <div class="form-row">
+
+                    <div class="field">
+                        <label for="building_number">Building number</label>
+
+                        <input
+                            type="text"
+                            id="building_number"
+                            name="building_number"
+                            placeholder="10"
+                            maxlength="50"
+                            value="{{ request.form.get('building_number', '') }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="street">Street</label>
+
+                        <input
+                            type="text"
+                            id="street"
+                            name="street"
+                            placeholder="MetroTech Center"
+                            maxlength="100"
+                            autocomplete="address-line1"
+                            value="{{ request.form.get('street', '') }}"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <div class="form-row">
+
+                    <div class="field">
+                        <label for="city">City</label>
+
+                        <input
+                            type="text"
+                            id="city"
+                            name="city"
+                            placeholder="Brooklyn"
+                            maxlength="100"
+                            autocomplete="address-level2"
+                            value="{{ request.form.get('city', '') }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="state">State</label>
+
+                        <input
+                            type="text"
+                            id="state"
+                            name="state"
+                            placeholder="NY"
+                            maxlength="100"
+                            autocomplete="address-level1"
+                            value="{{ request.form.get('state', '') }}"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <!-- PASSPORT -->
+                <div class="form-row">
+
+                    <div class="field">
+                        <label for="passport_number">Passport number</label>
+
+                        <input
+                            type="text"
+                            id="passport_number"
+                            name="passport_number"
+                            placeholder="P1234567"
+                            maxlength="20"
+                            value="{{ request.form.get('passport_number', '') }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="passport_country">Passport country</label>
+
+                        <input
+                            type="text"
+                            id="passport_country"
+                            name="passport_country"
+                            placeholder="USA"
+                            maxlength="100"
+                            value="{{ request.form.get('passport_country', '') }}"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <div class="field">
+                    <label for="passport_expiration">Passport expiration</label>
+
+                    <input
+                        type="date"
+                        id="passport_expiration"
+                        name="passport_expiration"
+                        value="{{ request.form.get('passport_expiration', '') }}"
                         required
                     >
                 </div>
@@ -115,12 +260,6 @@
                         autocomplete="new-password"
                         required
                     >
-                </div>
-
-                <div class="account-note">
-                    <span>Account type</span>
-                    <strong>Customer</strong>
-                    <input type="hidden" name="role" value="customer">
                 </div>
 
                 <button type="submit"

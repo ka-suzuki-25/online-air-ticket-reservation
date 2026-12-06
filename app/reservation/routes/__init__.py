@@ -1,12 +1,14 @@
-# app/reservation/routes/__init__.py
-from .airport import airport_bp
-from .auth import auth_bp
-from .reviews import reviews_bp
-from .spending import spending_bp
-from .staff import staff_bp
+from . import auth, customer, public, staff, airport, reviews, spending
 
-BLUEPRINTS = (auth_bp, reviews_bp, staff_bp, spending_bp, airport_bp)
-
+BLUEPRINTS = (
+    auth.bp,
+    public.bp,
+    customer.bp,
+    staff.bp,
+    reviews.bp,
+    spending.bp,
+    airport.bp,
+)
 
 def register_blueprints(app):
     for blueprint in BLUEPRINTS:

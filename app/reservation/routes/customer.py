@@ -7,15 +7,14 @@
   #9  Cancel Trip
 """
 from datetime import datetime
-from decimal import Decimal
 
 from flask import (Blueprint, flash, redirect, render_template, request,
                    session, url_for)
 
 from .auth import customer_required
-from .database import get_db
-from .flights import current_price, get_flight, search_flights, seats_left
-from .sql import query
+from ..database import get_db
+from ..flights import current_price, get_flight, search_flights, seats_left
+from ..sql import query
 
 bp = Blueprint("customer", __name__, url_prefix="/customer")
 
@@ -41,7 +40,7 @@ def home():
          LIMIT 5
         """,
         (email,))
-    return render_template("customer_home.html", me=me, upcoming=upcoming)
+    return render_template("customer/home.html", me=me, upcoming=upcoming)
 
 
 # ------------------------------------------------------------ #6 my flights
@@ -95,7 +94,7 @@ def my_flights():
         """,
         tuple(args))
 
-    return render_template("my_flights.html", rows=rows, show=show,
+    return render_template("customer/my_flights.html", rows=rows, show=show,
                            date_from=date_from, date_to=date_to,
                            source=source, destination=destination)
 
@@ -119,7 +118,7 @@ def search():
             inbound = search_flights(destination, source, return_date)
 
     return render_template(
-        "customer_search.html",
+        "customer/search.html",
         searched=searched, trip_type=trip_type, source=source,
         destination=destination, dep_date=dep_date, return_date=return_date,
         outbound=outbound, inbound=inbound,
@@ -189,7 +188,7 @@ def purchase():
                      flight["dep_datetime"], price), "success")
             return redirect(url_for("customer.my_flights"))
 
-    return render_template("purchase.html", flight=flight, price=price,
+    return render_template("customer/purchase.html", flight=flight, price=price,
                            seats_left=seats_left(flight))
 
 

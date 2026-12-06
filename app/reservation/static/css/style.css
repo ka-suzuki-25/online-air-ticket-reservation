@@ -112,7 +112,8 @@ a {
     color: var(--navy);
 }
 
-.welcome-text {
+.welcome-text,
+.main-nav .welcome-text {
     color: var(--gold-light);
     font-size: 13px;
 }
@@ -1124,4 +1125,304 @@ a {
 .auth-form .field select{
     height: 51px;
     font-size: 13px;
+}
+
+/* ==========================================
+   SHARED COMPONENTS
+   Reusable building blocks for any page:
+
+   <section class="page">
+       <div class="section-heading">
+           <p class="eyebrow">...</p>
+           <h1>...</h1>
+       </div>
+       <div class="panel">
+           <form class="form-grid">
+               <div class="field">...</div>
+               <button class="primary-button">...</button>
+           </form>
+       </div>
+       <div class="table-wrap">
+           <table class="data-table">...</table>
+       </div>
+   </section>
+   ========================================== */
+
+/* Page container */
+.page {
+    width: min(1100px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 65px 0 85px;
+}
+
+/* Page heading: .eyebrow + h1 + optional intro paragraph */
+.page .section-heading {
+    margin-bottom: 36px;
+}
+
+.section-heading h1 {
+    font-family: "Playfair Display", Georgia, serif;
+    color: var(--navy);
+    font-size: clamp(34px, 5vw, 48px);
+    line-height: 1.15;
+    margin: 12px 0;
+}
+
+/* Sub-headings inside a page */
+.page h2 {
+    font-family: "Playfair Display", Georgia, serif;
+    color: var(--navy);
+    font-size: clamp(22px, 2.6vw, 28px);
+    margin: 48px 0 16px;
+}
+
+/* White card */
+.panel {
+    padding: 32px 36px;
+    background: var(--white);
+    border-radius: 4px;
+    box-shadow: var(--shadow);
+}
+
+/* Stacked panels get space between them */
+.panel + .panel {
+    margin-top: 24px;
+}
+
+/* Form layout: fields wrap to fit the width */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    align-items: end;
+}
+
+.form-grid .primary-button {
+    min-height: 55px;
+    white-space: nowrap;
+}
+
+/* Small form inside a table cell */
+.inline-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.inline-form select {
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--navy);
+    background: var(--white);
+    font-size: 13px;
+}
+
+/* Smaller button for tables */
+.button-small {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 12px;
+}
+
+.danger-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--danger);
+    border-radius: 2px;
+    color: var(--danger);
+    background: transparent;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.danger-button:hover {
+    color: var(--white);
+    background: var(--danger);
+}
+
+/* Tables: scroll sideways instead of overflowing the page */
+.table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--white);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    padding: 14px 16px;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--muted);
+    background: var(--cream);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+.data-table td {
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+.data-table .muted {
+    font-size: 12px;
+}
+
+/* Menu cards (home pages) */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.cards a {
+    display: block;
+    padding: 22px 24px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    background: var(--white);
+    text-decoration: none;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.cards a:hover {
+    border-color: var(--gold);
+    box-shadow: var(--shadow);
+    transform: translateY(-2px);
+}
+
+.cards a strong {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--navy);
+    font-size: 15px;
+}
+
+.cards a span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* Secondary text */
+.muted {
+    color: var(--muted);
+}
+
+.page > p.muted {
+    margin-top: 14px;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+    .page {
+        width: calc(100% - 32px);
+        padding: 40px 0 60px;
+    }
+
+    .panel {
+        padding: 22px 18px;
+    }
+}
+
+
+/* ==========================================
+   FLIGHT RATINGS (STAFF)
+   Built on .panel from SHARED COMPONENTS.
+   ========================================== */
+
+.rating-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+}
+
+.rating-card-header .eyebrow {
+    margin-bottom: 6px;
+}
+
+.rating-card h2 {
+    margin: 0 0 6px;
+}
+
+.rating-score {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.rating-score strong {
+    font-family: "Playfair Display", Georgia, serif;
+    color: var(--navy);
+    font-size: 36px;
+}
+
+.rating-score span {
+    color: var(--muted);
+    font-size: 16px;
+}
+
+.rating-reviews {
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+}
+
+.rating-reviews li {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.rating-reviews li:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.rating-review-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    color: var(--navy);
+    font-size: 14px;
+}
+
+.rating-review-header span {
+    color: #b18c50;
+    font-weight: 700;
+}
+
+.rating-reviews p {
+    color: var(--text);
+    font-size: 14px;
+}
+
+.rating-card > p.muted {
+    margin-top: 18px;
+}
+
+@media (max-width: 600px) {
+    .rating-card-header {
+        flex-direction: column;
+    }
+
+    .rating-score {
+        text-align: left;
+    }
 }

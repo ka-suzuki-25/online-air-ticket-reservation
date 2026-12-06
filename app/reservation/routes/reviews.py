@@ -1,6 +1,4 @@
 
-import sqlite3
-
 from flask import (
     Blueprint,
     render_template,
@@ -11,90 +9,56 @@ from flask import (
     session
 )
 
-from ..database import get_db
+from .auth import customer_required
+from ..sql import query, execute
 
 
-reviews_bp = Blueprint(
+bp = Blueprint(
     "reviews",
     __name__,
     url_prefix="/reviews"
 )
 
 
-def get_logged_in_customer():
-    """Return the logged-in customer's database record."""
-
-    user_id = session.get("user_id")
-
-    if not user_id:
-        return None
-
-    db = get_db()
-
-    with db.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT id, email, first_name, role
-            FROM users
-            WHERE id = ?
-            """,
-            (user_id,)
-        )
-        return cursor.fetchone()
-
-
-@reviews_bp.route("/", methods=["GET"])
+@bp.route("/", methods=["GET"])
+@customer_required
 def previous_flights():
+    email = session["username"]
+    # A previous flight: the customer holds a ticket and it has already
+    # arrived. Canceled flights never took place, so they are excluded.
+    flights = query(
+        """
+        SELECT DISTINCT
+            f.airline_name,
+            f.flight_number,
+            f.dep_datetime,
+            f.dep_airport,
+            f.arr_airport,
+            f.arr_datetime,
+            r.rate AS rating,
+            r.comment
 
-    customer = get_logged_in_customer()
+        FROM Ticket AS t
 
-    if customer is None:
-        flash("Please sign in to view your previous flights.", "error")
-        return redirect(url_for("auth.login"))
+        JOIN Flight AS f
+            ON t.airline_name = f.airline_name
+            AND t.flight_number = f.flight_number
+            AND t.dep_datetime = f.dep_datetime
 
-    if customer["role"] != "customer":
-        flash("This page is available to customers only.", "error")
-        return redirect(url_for("home"))
+        LEFT JOIN Review AS r
+            ON r.customer_email = t.customer_email
+            AND r.airline_name = f.airline_name
+            AND r.flight_number = f.flight_number
+            AND r.dep_datetime = f.dep_datetime
 
-    db = get_db()
+        WHERE t.customer_email = %s
+            AND f.arr_datetime <= NOW()
+            AND f.status <> 'canceled'
 
-    with db.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT DISTINCT
-                f.airline_name,
-                f.flight_number,
-                f.dep_datetime,
-                f.dep_airport,
-                f.arr_airport,
-                f.arr_datetime,
-                t.ticket_id,
-                r.rating,
-                r.comment,
-                r.created_at AS review_date
-
-            FROM tickets AS t
-
-            JOIN flights AS f
-                ON t.airline_name = f.airline_name
-                AND t.flight_number = f.flight_number
-                AND t.dep_datetime = f.dep_datetime
-
-            LEFT JOIN reviews AS r
-                ON r.customer_email = t.customer_email
-                AND r.airline_name = f.airline_name
-                AND r.flight_number = f.flight_number
-                AND r.dep_datetime = f.dep_datetime
-
-            WHERE t.customer_email = ?
-                AND LOWER(f.status) = 'completed'
-                AND datetime(f.arr_datetime) <= CURRENT_TIMESTAMP
-
-            ORDER BY datetime(f.arr_datetime) DESC
-            """,
-            (customer["email"],)
-        )
-        flights = cursor.fetchall()
+        ORDER BY f.arr_datetime DESC
+        """,
+        (email,)
+    )
 
     return render_template(
         "reviews/previous_flights.html",
@@ -102,18 +66,12 @@ def previous_flights():
     )
 
 
-@reviews_bp.route("/submit", methods=["POST"])
+@bp.route("/submit", methods=["POST"])
+@customer_required
 def submit_review():
+    """#10 Rate and comment on a previous flight."""
 
-    customer = get_logged_in_customer()
-
-    if customer is None:
-        flash("Please sign in before submitting a review.", "error")
-        return redirect(url_for("auth.login"))
-
-    if customer["role"] != "customer":
-        flash("Only customers can submit flight reviews.", "error")
-        return redirect(url_for("home"))
+    email = session["username"]
 
     airline_name = request.form.get("airline_name", "").strip()
     flight_number = request.form.get("flight_number", "").strip()
@@ -142,81 +100,72 @@ def submit_review():
         flash("Your comment cannot exceed 2,000 characters.", "error")
         return redirect(url_for("reviews.previous_flights"))
 
-    db = get_db()
-
     # Verify that this customer purchased a ticket for this flight
-    # and that the flight has completed.
-    with db.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT f.flight_number
+    # and that the flight has already taken place.
+    eligible_flight = query(
+        """
+        SELECT f.flight_number
 
-            FROM flights AS f
+        FROM Flight AS f
 
-            JOIN tickets AS t
-                ON t.airline_name = f.airline_name
-                AND t.flight_number = f.flight_number
-                AND t.dep_datetime = f.dep_datetime
+        JOIN Ticket AS t
+            ON t.airline_name = f.airline_name
+            AND t.flight_number = f.flight_number
+            AND t.dep_datetime = f.dep_datetime
 
-            WHERE t.customer_email = ?
-                AND f.airline_name = ?
-                AND f.flight_number = ?
-                AND f.dep_datetime = ?
-                AND LOWER(f.status) = 'completed'
-                AND datetime(f.arr_datetime) <= CURRENT_TIMESTAMP
+        WHERE t.customer_email = %s
+            AND f.airline_name = %s
+            AND f.flight_number = %s
+            AND f.dep_datetime = %s
+            AND f.arr_datetime <= NOW()
+            AND f.status <> 'canceled'
 
-            LIMIT 1
-            """,
-            (
-                customer["email"],
-                airline_name,
-                flight_number,
-                dep_datetime
-            )
-        )
-        eligible_flight = cursor.fetchone()
+        LIMIT 1
+        """,
+        (email, airline_name, flight_number, dep_datetime),
+        one=True
+    )
 
     if eligible_flight is None:
         flash(
-            "You can only review flights you purchased and completed.",
+            "You can only review flights you purchased and have taken.",
             "error"
         )
         return redirect(url_for("reviews.previous_flights"))
 
-    try:
-        with db.cursor() as cursor:
-            cursor.execute(
-                """
-                INSERT INTO reviews (
-                    customer_email,
-                    airline_name,
-                    flight_number,
-                    dep_datetime,
-                    rating,
-                    comment
-                )
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    customer["email"],
-                    airline_name,
-                    flight_number,
-                    dep_datetime,
-                    rating,
-                    comment
-                )
-            )
+    # Review's primary key is (customer, flight), so one review per flight.
+    existing = query(
+        """
+        SELECT customer_email
+        FROM Review
+        WHERE customer_email = %s
+            AND airline_name = %s
+            AND flight_number = %s
+            AND dep_datetime = %s
+        """,
+        (email, airline_name, flight_number, dep_datetime),
+        one=True
+    )
 
-        db.commit()
+    if existing is not None:
+        flash("You have already reviewed this flight.", "error")
+        return redirect(url_for("reviews.previous_flights"))
 
-        flash("Thank you! Your flight review has been submitted.", "success")
-
-    except sqlite3.IntegrityError:
-        db.rollback()
-
-        flash(
-            "You have already reviewed this flight.",
-            "error"
+    execute(
+        """
+        INSERT INTO Review (
+            customer_email,
+            airline_name,
+            flight_number,
+            dep_datetime,
+            rate,
+            comment
         )
+        VALUES (%s, %s, %s, %s, %s, %s)
+        """,
+        (email, airline_name, flight_number, dep_datetime, rating, comment)
+    )
+
+    flash("Thank you! Your flight review has been submitted.", "success")
 
     return redirect(url_for("reviews.previous_flights"))

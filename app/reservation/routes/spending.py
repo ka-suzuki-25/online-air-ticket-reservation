@@ -5,42 +5,18 @@ from flask import (
     Blueprint,
     render_template,
     request,
-    redirect,
-    url_for,
-    flash,
     session
 )
 
-from ..database import get_db
+from .auth import customer_required
+from ..sql import query
 
 
-spending_bp = Blueprint(
+bp = Blueprint(
     "spending",
     __name__,
     url_prefix="/spending"
 )
-
-
-def get_logged_in_customer():
-    """Return the currently signed-in customer."""
-
-    user_id = session.get("user_id")
-
-    if not user_id:
-        return None
-
-    db = get_db()
-
-    with db.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT id, email, first_name, role
-            FROM users
-            WHERE id = ?
-            """,
-            (user_id,)
-        )
-        return cursor.fetchone()
 
 
 def subtract_one_year(value):
@@ -78,53 +54,41 @@ def month_starts_between(start_date, end_date):
 def get_spending_data(customer_email, start_date, end_date):
     """Calculate spending totals and monthly breakdown for one customer."""
 
-    db = get_db()
-
     # The upper boundary is exclusive so the entire end date is included.
     end_exclusive = end_date + timedelta(days=1)
 
-    with db.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT
-                COALESCE(SUM(sold_price), 0) AS total_spending,
-                COUNT(*) AS ticket_count
-            FROM tickets
-            WHERE customer_email = ?
-            AND purchased_at IS NOT NULL
-            AND datetime(purchased_at) >= datetime(?)
-            AND datetime(purchased_at) < datetime(?)
-            """,
-            (
-                customer_email,
-                start_date.isoformat(),
-                end_exclusive.isoformat()
-            )
-        )
-        total_row = cursor.fetchone()
+    total_row = query(
+        """
+        SELECT
+            COALESCE(SUM(sold_price), 0) AS total_spending,
+            COUNT(*) AS ticket_count
+        FROM Ticket
+        WHERE customer_email = %s
+        AND purchase_datetime IS NOT NULL
+        AND purchase_datetime >= %s
+        AND purchase_datetime < %s
+        """,
+        (customer_email, start_date, end_exclusive),
+        one=True
+    )
 
-    with db.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT
-                substr(purchased_at, 1, 7) AS spending_month,
-                COALESCE(SUM(sold_price), 0) AS monthly_total,
-                COUNT(*) AS ticket_count
-            FROM tickets
-            WHERE customer_email = ?
-            AND purchased_at IS NOT NULL
-            AND datetime(purchased_at) >= datetime(?)
-            AND datetime(purchased_at) < datetime(?)
-            GROUP BY substr(purchased_at, 1, 7)
-            ORDER BY spending_month
-            """,
-            (
-                customer_email,
-                start_date.isoformat(),
-                end_exclusive.isoformat()
-            )
-        )
-        monthly_rows = cursor.fetchall()
+    # %% is a literal % here, because PyMySQL uses %s for parameters.
+    monthly_rows = query(
+        """
+        SELECT
+            DATE_FORMAT(purchase_datetime, '%%Y-%%m') AS spending_month,
+            COALESCE(SUM(sold_price), 0) AS monthly_total,
+            COUNT(*) AS ticket_count
+        FROM Ticket
+        WHERE customer_email = %s
+        AND purchase_datetime IS NOT NULL
+        AND purchase_datetime >= %s
+        AND purchase_datetime < %s
+        GROUP BY spending_month
+        ORDER BY spending_month
+        """,
+        (customer_email, start_date, end_exclusive)
+    )
 
     monthly_totals = {
         row["spending_month"]: {
@@ -156,25 +120,16 @@ def get_spending_data(customer_email, start_date, end_date):
     }
 
 
-@spending_bp.route("/", methods=["GET"])
+@bp.route("/", methods=["GET"])
+@customer_required
 def dashboard():
-    """Display the customer's spending dashboard."""
+    """#11 Display the customer's spending dashboard."""
 
-    customer = get_logged_in_customer()
-
-    if customer is None:
-        flash(
-            "Please sign in to view your spending.",
-            "error"
-        )
-        return redirect(url_for("auth.login"))
-
-    if customer["role"] != "customer":
-        flash(
-            "The spending dashboard is available to customers only.",
-            "error"
-        )
-        return redirect(url_for("home"))
+    customer = query(
+        "SELECT email, name FROM Customer WHERE email = %s",
+        (session["username"],),
+        one=True
+    )
 
     today = date.today()
 

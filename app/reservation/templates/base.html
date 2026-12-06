@@ -20,7 +20,7 @@
 
     <link
         rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}?v=13"
+        href="{{ url_for('static', filename='css/style.css') }}?v=16"
     >
 
     {% block extra_css %}{% endblock %}
@@ -53,38 +53,25 @@
                 About
             </a>
 
-            <!-- CUSTOMER NAVIGATION -->
-            {% if session.get("user_type") == "customer" %}
+            <!-- PUBLIC FEATURES: anyone can search flights and check status -->
+            <a href="{{ url_for('public.search') }}">
+                Search flights
+            </a>
 
-                <a href="{{ url_for('reviews.previous_flights') }}">
-                    My Previous Flights
-                </a>
-
-                <a href="{{ url_for('spending.dashboard') }}">
-                    My Spending
-                </a>
-
-            {% endif %}
-
-            <!-- STAFF NAVIGATION -->
-            {% if session.get("user_type") == "staff" %}
-
-                <a href="{{ url_for('staff.flight_ratings') }}">
-                    Flight Ratings
-                </a>
-
-                <a href="{{ url_for('airport.add_airport') }}">
-                    Add Airport
-                </a>
-
-            {% endif %}
+            <a href="{{ url_for('public.status') }}">
+                Flight status
+            </a>
 
             <!-- AUTHENTICATED USER -->
             {% if session.get("username") %}
 
-                <span class="welcome-text">
-                    Hello, {{ session.get("username") }}
-                </span>
+                <!-- Account link: customer home or staff home -->
+                <a
+                    class="welcome-text"
+                    href="{{ url_for('staff.home') if session.get('user_type') == 'staff' else url_for('customer.home') }}"
+                >
+                    {{ session.get("username") }}
+                </a>
 
                 <a
                     class="nav-button"
@@ -183,34 +170,6 @@
                 <a href="{{ url_for('public.index') }}#about">
                     About
                 </a>
-
-
-                <!-- CUSTOMER FOOTER LINKS -->
-                {% if session.get("user_type") == "customer" %}
-
-                    <a href="{{ url_for('reviews.previous_flights') }}">
-                        My Previous Flights
-                    </a>
-
-                    <a href="{{ url_for('spending.dashboard') }}">
-                        My Spending
-                    </a>
-
-                {% endif %}
-
-
-                <!-- STAFF FOOTER LINKS -->
-                {% if session.get("user_type") == "staff" %}
-
-                    <a href="{{ url_for('staff.flight_ratings') }}">
-                        Flight Ratings
-                    </a>
-
-                    <a href="{{ url_for('airport.add_airport') }}">
-                        Add Airport
-                    </a>
-
-                {% endif %}
 
 
                 <!-- ACCOUNT LINKS -->

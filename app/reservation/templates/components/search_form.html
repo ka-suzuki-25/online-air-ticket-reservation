@@ -1,0 +1,33 @@
+<form class="form-grid" method="get" action="{{ action }}">
+
+  <div class="field">
+    <label for="trip-type">TRIP</label>
+    <select id="trip-type" name="trip_type">
+      <option value="one_way" {% if trip_type == 'one_way' %}selected{% endif %}>One way</option>
+      <option value="round_trip" {% if trip_type == 'round_trip' %}selected{% endif %}>Round trip</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="source">FROM</label>
+    <input id="source" name="source" value="{{ source }}" placeholder="City or airport">
+  </div>
+
+  <div class="field">
+    <label for="destination">TO</label>
+    <input id="destination" name="destination" value="{{ destination }}" placeholder="City or airport">
+  </div>
+
+  <div class="field">
+    <label for="dep-date">DEPARTURE DATE</label>
+    <input type="date" id="dep-date" name="dep_date" value="{{ dep_date }}">
+  </div>
+
+  <div class="field">
+    <label for="return-date">RETURN DATE</label>
+    <input type="date" id="return-date" name="return_date" value="{{ return_date }}">
+  </div>
+
+  <button type="submit" class="primary-button">Search <span>→</span></button>
+
+</form>

@@ -227,6 +227,8 @@
     <!-- PAGE INTRODUCTION -->
     <section class="spending-intro">
 
+        <a href="{{ url_for('customer.home') }}" class="back-link">← My Account</a>
+
         <div class="spending-eyebrow">
             YOUR TRAVEL FINANCES
         </div>
@@ -234,7 +236,7 @@
         <h1>My Spending</h1>
 
         <p>
-            Hello {{ customer.first_name }},
+            Hello {{ customer.name }},
             review your ticket purchases and track your travel spending.
         </p>
 
