@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Flight status | Aurelia Airways{% endblock %}
+{% block content %}
+<section class="page">
+
+  <div class="section-heading">
+    <p class="eyebrow">FLIGHT STATUS</p>
+    <h1>Check flight status</h1>
+  </div>
+
+  <div class="panel">
+    <form class="form-grid" method="get">
+      <div class="field">
+        <label for="airline-name">AIRLINE</label>
+        <input id="airline-name" name="airline_name" value="{{ airline_name }}" placeholder="Jet Blue">
+      </div>
+      <div class="field">
+        <label for="flight-number">FLIGHT NUMBER</label>
+        <input id="flight-number" name="flight_number" value="{{ flight_number }}" placeholder="B6101">
+      </div>
+      <div class="field">
+        <label for="on-date">DEPARTURE OR ARRIVAL DATE</label>
+        <input type="date" id="on-date" name="on_date" value="{{ on_date }}">
+      </div>
+      <button type="submit" class="primary-button">Check status <span>→</span></button>
+    </form>
+  </div>
+
+  {% if searched %}
+  <h2>Results</h2>
+  {% if results %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Airline</th><th>Flight</th><th>From</th><th>To</th>
+            <th>Departs</th><th>Arrives</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for f in results %}
+        <tr>
+          <td>{{ f.airline_name }}</td>
+          <td>{{ f.flight_number }}</td>
+          <td>{{ f.dep_airport }}</td>
+          <td>{{ f.arr_airport }}</td>
+          <td>{{ f.dep_datetime }}</td>
+          <td>{{ f.arr_datetime }}</td>
+          <td>{{ f.status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No flights matched.</p>
+  {% endif %}
+  {% endif %}
+
+</section>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Flight Ratings | Aurelia Airways{% endblock %}
+
+{% block content %}
+
+<section class="page">
+
+    <a href="{{ url_for('staff.home') }}" class="back-link">← Staff</a>
+
+    <div class="section-heading">
+        <p class="eyebrow">AIRLINE STAFF</p>
+        <h1>Flight ratings &amp; reviews</h1>
+        <p>Welcome, {{ staff_name }}. Customer feedback for {{ airline }} flights.</p>
+    </div>
+
+    {% if flight_details %}
+
+        {% for item in flight_details %}
+        {% set flight = item.flight %}
+
+        <article class="panel rating-card">
+
+            <div class="rating-card-header">
+                <div>
+                    <p class="eyebrow">{{ flight.airline_name }}</p>
+                    <h2>{{ flight.flight_number }}</h2>
+                    <p class="muted">
+                        {{ flight.dep_airport }} → {{ flight.arr_airport }}
+                        · Departs {{ flight.dep_datetime }}
+                    </p>
+                </div>
+
+                <div class="rating-score">
+                    <strong>
+                        {% if flight.review_count > 0 %}{{ flight.average_rating }}{% else %}—{% endif %}
+                    </strong>
+                    <span>/ 5</span>
+                    <p class="muted">
+                        {{ flight.review_count }}
+                        {% if flight.review_count == 1 %}review{% else %}reviews{% endif %}
+                    </p>
+                </div>
+            </div>
+
+            {% if item.reviews %}
+            <ul class="rating-reviews">
+                {% for review in item.reviews %}
+                <li>
+                    <div class="rating-review-header">
+                        <strong>{{ review.first_name or "Customer" }}</strong>
+                        <span>{{ review.rating }} / 5</span>
+                    </div>
+                    <p>{{ review.comment }}</p>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="muted">No customer reviews for this flight yet.</p>
+            {% endif %}
+
+        </article>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p class="muted">There are currently no flights for {{ airline }}.</p>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

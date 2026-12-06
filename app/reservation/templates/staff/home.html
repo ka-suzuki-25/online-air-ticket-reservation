@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Staff | Aurelia Airways{% endblock %}
+{% block content %}
+<section class="page">
+
+  <div class="section-heading">
+    <p class="eyebrow">AIRLINE STAFF</p>
+    <h1>Staff</h1>
+    <p>You are signed in for {{ session.get('airline_name') }}.</p>
+  </div>
+
+  <div class="cards">
+    <a href="{{ url_for('staff.change_status') }}">
+      <strong>Change flight status</strong><span>On time, delayed or canceled</span>
+    </a>
+    <a href="{{ url_for('staff.flight_ratings') }}">
+      <strong>Flight ratings</strong><span>Average ratings and comments</span>
+    </a>
+    <a href="{{ url_for('airport.add_airport') }}">
+      <strong>Add airport</strong><span>Register a new airport</span>
+    </a>
+    <a href="{{ url_for('auth.staff_register') }}">
+      <strong>Add staff</strong><span>Create an account for a colleague</span>
+    </a>
+  </div>
+
+</section>
+{% endblock %}

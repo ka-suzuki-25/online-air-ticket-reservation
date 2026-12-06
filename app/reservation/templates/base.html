@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="Discover exceptional journeys with Aurelia Airways.">
+
+    <title>{% block title %}Aurelia Airways{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}?v=16"
+    >
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- ==========================================
+         HEADER AND NAVIGATION
+         ========================================== -->
+
+    <header class="site-header">
+
+        <a class="brand" href="{{ url_for('public.index') }}">
+            <span class="brand-name">AURELIA</span>
+            <span class="brand-subtitle">AIRWAYS</span>
+        </a>
+
+        <nav class="main-nav">
+
+            <a href="{{ url_for('public.index') }}">
+                Home
+            </a>
+
+            <a href="{{ url_for('public.index') }}#destinations">
+                Destinations
+            </a>
+
+            <a href="{{ url_for('public.index') }}#about">
+                About
+            </a>
+
+            <!-- PUBLIC FEATURES: anyone can search flights and check status -->
+            <a href="{{ url_for('public.search') }}">
+                Search flights
+            </a>
+
+            <a href="{{ url_for('public.status') }}">
+                Flight status
+            </a>
+
+            <!-- AUTHENTICATED USER -->
+            {% if session.get("username") %}
+
+                <!-- Account link: customer home or staff home -->
+                <a
+                    class="welcome-text"
+                    href="{{ url_for('staff.home') if session.get('user_type') == 'staff' else url_for('customer.home') }}"
+                >
+                    {{ session.get("username") }}
+                </a>
+
+                <a
+                    class="nav-button"
+                    href="{{ url_for('auth.logout') }}"
+                >
+                    Sign out
+                </a>
+
+            {% else %}
+
+                <!-- GUEST NAVIGATION -->
+                <a href="{{ url_for('auth.login') }}">
+                    Sign in
+                </a>
+
+                <a
+                    class="nav-button"
+                    href="{{ url_for('auth.register') }}"
+                >
+                    Create account
+                </a>
+
+            {% endif %}
+
+        </nav>
+
+    </header>
+
+
+    <!-- ==========================================
+         FLASH MESSAGES
+         ========================================== -->
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+
+        {% if messages %}
+
+            <div class="flash-container">
+
+                {% for category, message in messages %}
+
+                    <div class="flash-message {{ category }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% endif %}
+
+    {% endwith %}
+
+
+    <!-- ==========================================
+         MAIN CONTENT
+         ========================================== -->
+
+    <main>
+
+        {% block content %}{% endblock %}
+
+    </main>
+
+
+    <!-- ==========================================
+         FOOTER
+         ========================================== -->
+
+    <footer class="site-footer">
+
+        <div class="footer-main">
+
+            <div class="footer-brand">
+
+                <h3>AURELIA AIRWAYS</h3>
+
+                <p>
+                    Travel beyond expectations.
+                    Discover the extraordinary.
+                </p>
+
+            </div>
+
+
+            <div class="footer-links">
+
+                <a href="{{ url_for('public.index') }}">
+                    Home
+                </a>
+
+                <a href="{{ url_for('public.index') }}#destinations">
+                    Destinations
+                </a>
+
+                <a href="{{ url_for('public.index') }}#about">
+                    About
+                </a>
+
+
+                <!-- ACCOUNT LINKS -->
+                {% if session.get("username") %}
+
+                    <a href="{{ url_for('auth.logout') }}">
+                        Sign out
+                    </a>
+
+                {% else %}
+
+                    <a href="{{ url_for('auth.register') }}">
+                        Create account
+                    </a>
+
+                    <a href="{{ url_for('auth.login') }}">
+                        Sign in
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <p class="copyright">
+            © 2026 Aurelia Airways. All rights reserved.
+        </p>
+
+    </footer>
+
+
+    <!-- ==========================================
+         JAVASCRIPT
+         ========================================== -->
+
+    <script
+        src="{{ url_for('static', filename='main.js') }}?v=1"
+    ></script>
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>
+
