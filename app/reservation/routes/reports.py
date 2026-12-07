@@ -2,7 +2,8 @@
 
   6. View flight ratings
   7. View frequent customers, and the flights one customer has taken
-  (8. Reports and 9. Earned revenue will be added here.)
+  9. View earned revenue
+  (8. Reports will be added here.)
 """
 from flask import (Blueprint, flash, redirect, render_template, request,
                    session, url_for)
@@ -144,4 +145,42 @@ def customer_flights():
         airline=airline,
         customer=customer,
         flights=flights,
+    )
+
+
+@bp.route("/revenue")
+@staff_required
+def revenue():
+    airline = session["airline_name"]
+
+    last_month = query(
+        """
+        SELECT SUM(sold_price) AS revenue
+          FROM Ticket
+         WHERE airline_name = %s
+           AND purchase_datetime >= NOW() - INTERVAL 1 MONTH
+           AND purchase_datetime <= NOW()
+        """,
+        (airline,),
+        one=True
+    )
+
+    last_year = query(
+        """
+        SELECT SUM(sold_price) AS revenue
+          FROM Ticket
+         WHERE airline_name = %s
+           AND purchase_datetime >= NOW() - INTERVAL 1 YEAR
+           AND purchase_datetime <= NOW()
+        """,
+        (airline,),
+        one=True
+    )
+
+    # SUM() gives NULL when nothing was sold, so show 0 instead.
+    return render_template(
+        "reports/revenue.html",
+        airline=airline,
+        last_month_revenue=(last_month or {}).get("revenue") or 0,
+        last_year_revenue=(last_year or {}).get("revenue") or 0,
     )

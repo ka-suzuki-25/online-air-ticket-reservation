@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Earned Revenue | Aurelia Airways{% endblock %}
+
+{% block content %}
+<section class="page">
+
+    <a href="{{ url_for('staff.home') }}" class="back-link">← Staff Portal</a>
+
+    <div class="section-heading">
+        <p class="eyebrow">AIRLINE STAFF</p>
+        <h1>Earned revenue</h1>
+        <p>Revenue from {{ airline }} ticket sales, by purchase date.</p>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Period</th><th>Revenue</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Last month</td>
+                    <td><strong>${{ "{:,.2f}".format(last_month_revenue) }}</strong></td>
+                </tr>
+                <tr>
+                    <td>Last year</td>
+                    <td><strong>${{ "{:,.2f}".format(last_year_revenue) }}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</section>
+{% endblock %}
