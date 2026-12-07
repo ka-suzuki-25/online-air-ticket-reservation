@@ -2,14 +2,18 @@
 
   6. View flight ratings
   7. View frequent customers, and the flights one customer has taken
+  8. View reports (tickets sold), shown on the revenue page
   9. View earned revenue
-  (8. Reports will be added here.)
 """
+from datetime import date, timedelta
+
 from flask import (Blueprint, flash, redirect, render_template, request,
                    session, url_for)
 
 from .auth import staff_required
+from ..dates import month_starts_between, subtract_one_month, subtract_one_year
 from ..sql import query
+from ..validation import parse_date
 
 bp = Blueprint("reports", __name__, url_prefix="/staff/reports")
 
@@ -183,4 +187,65 @@ def revenue():
         airline=airline,
         last_month_revenue=(last_month or {}).get("revenue") or 0,
         last_year_revenue=(last_year or {}).get("revenue") or 0,
+        tickets=_tickets_sold(airline, request.args),
     )
+
+
+def _tickets_sold(airline, args):
+    period = args.get("period", "last_year")
+    today = date.today()
+    date_from = date_to = None
+
+    if period == "custom":
+        date_from = parse_date(args.get("date_from", "").strip())
+        date_to = parse_date(args.get("date_to", "").strip())
+        if date_from is None or date_to is None:
+            flash("Please enter both a start date and an end date.", "error")
+            period = "last_year"
+        elif date_from > date_to:
+            flash("The start date must be on or before the end date.", "error")
+            period = "last_year"
+
+    if period == "last_month":
+        date_from, date_to = subtract_one_month(today), today
+    elif period != "custom":
+        period = "last_year"
+        date_from, date_to = subtract_one_year(today), today
+
+    end_exclusive = date_to + timedelta(days=1)
+    rows = query(
+        """
+        SELECT
+            DATE_FORMAT(purchase_datetime, '%%Y-%%m') AS month,
+            COUNT(*) AS tickets,
+            COALESCE(SUM(sold_price), 0) AS revenue
+        FROM Ticket
+        WHERE airline_name = %s
+        AND purchase_datetime IS NOT NULL
+        AND purchase_datetime >= %s
+        AND purchase_datetime < %s
+        GROUP BY month
+        ORDER BY month
+        """,
+        (airline, date_from, end_exclusive)
+    )
+
+    # Every month in the range, newest first, with 0 for months that sold nothing.
+    by_month = {r["month"]: r for r in rows}
+    monthly = []
+    for m in reversed(month_starts_between(date_from, date_to)):
+        row = by_month.get(m.strftime("%Y-%m"))
+        monthly.append({
+            "month": m.strftime("%B %Y"),
+            "tickets": int(row["tickets"]) if row else 0,
+            "revenue": float(row["revenue"]) if row else 0.0,
+        })
+
+    return {
+        "period": period,
+        "date_from": date_from,
+        "date_to": date_to,
+        "monthly": monthly,
+        "total_tickets": sum(m["tickets"] for m in monthly),
+        "total_revenue": sum(m["revenue"] for m in monthly),
+    }
