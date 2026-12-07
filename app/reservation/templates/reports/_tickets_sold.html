@@ -1,0 +1,65 @@
+{# 8. View reports: tickets sold in a period. Included in reports/revenue.html. #}
+
+<div class="section-heading" id="tickets-sold">
+    <h2>Tickets sold per month</h2>
+    <p>How many {{ airline }} tickets were sold each month, counted by purchase date.</p>
+</div>
+
+<div class="panel">
+    <div class="field">
+        <label>QUICK RANGE</label>
+        <div class="inline-form">
+            <a class="primary-button button-small"
+               href="{{ url_for('reports.revenue', period='last_month') }}#tickets-sold">Last month</a>
+            <a class="primary-button button-small"
+               href="{{ url_for('reports.revenue', period='last_year') }}#tickets-sold">Last year</a>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="field">
+        <label>OR CHOOSE YOUR OWN DATES</label>
+    </div>
+    <form class="form-grid" method="get" action="{{ url_for('reports.revenue') }}#tickets-sold">
+        <input type="hidden" name="period" value="custom">
+        <div class="field">
+            <label for="date-from">FROM DATE</label>
+            <input type="date" id="date-from" name="date_from" value="{{ tickets.date_from.isoformat() }}" required>
+        </div>
+        <div class="field">
+            <label for="date-to">TO DATE</label>
+            <input type="date" id="date-to" name="date_to" value="{{ tickets.date_to.isoformat() }}" required>
+        </div>
+        <button type="submit" class="primary-button">Show <span>→</span></button>
+    </form>
+</div>
+
+<p class="muted">
+    Showing {{ tickets.date_from }} – {{ tickets.date_to }} ·
+    {{ tickets.total_tickets }} {% if tickets.total_tickets == 1 %}ticket{% else %}tickets{% endif %} in total
+</p>
+
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr><th>Month</th><th>Tickets sold</th><th>Revenue</th></tr>
+        </thead>
+        <tbody>
+            {% for m in tickets.monthly %}
+            <tr>
+                <td>{{ m.month }}</td>
+                <td>{{ m.tickets }}</td>
+                <td>${{ "{:,.2f}".format(m.revenue) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td><strong>Total</strong></td>
+                <td><strong>{{ tickets.total_tickets }}</strong></td>
+                <td><strong>${{ "{:,.2f}".format(tickets.total_revenue) }}</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
