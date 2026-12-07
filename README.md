@@ -71,7 +71,7 @@ Tables are defined in [`app/reservation/schema.sql`](app/reservation/schema.sql)
 | `Airport` | Airports (city, country, domestic / international / both) |
 | `Airplane` | Airplanes owned by an airline |
 | `Flight` | Flights, keyed by airline, flight number and departure time |
-| `Ticket` | Tickets for a flight; `customer_email` is `NULL` while unsold |
+| `Ticket` | Tickets for a flight |
 | `Customer` | Customer accounts |
 | `Staff` / `Staff_Phone` | Airline staff accounts and their phone numbers |
 | `Review` | A customer's rating and comment for a flight |
