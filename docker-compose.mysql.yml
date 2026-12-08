@@ -1,0 +1,24 @@
+# Runs MySQL in Docker, so no MySQL server (MAMP etc.) is needed on your computer.
+# Use it by copying it to docker-compose.override.yml (see README, Option B).
+# Docker Compose reads the override file automatically, and Git ignores it.
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+
+  app:
+    environment:
+      MYSQL_HOST: db
+    depends_on:
+      - db
+
+volumes:
+  dbdata:
