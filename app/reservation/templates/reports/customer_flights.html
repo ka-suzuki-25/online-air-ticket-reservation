@@ -23,10 +23,10 @@
                 {% for f in flights %}
                 <tr>
                     <td><strong>{{ f.flight_number }}</strong></td>
-                    <td>{{ f.dep_airport }} <span class="muted">({{ f.dep_city }})</span></td>
-                    <td>{{ f.arr_airport }} <span class="muted">({{ f.arr_city }})</span></td>
-                    <td>{{ f.dep_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
-                    <td>{{ f.arr_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ f.dep_airport }}<br><span class="muted">{{ f.dep_city }}</span></td>
+                    <td>{{ f.arr_airport }}<br><span class="muted">{{ f.arr_city }}</span></td>
+                    <td><strong>{{ f.dep_datetime.strftime('%H:%M') }}</strong><br><span class="muted">{{ f.dep_datetime.strftime('%b %-d, %Y') }}</span></td>
+                    <td><strong>{{ f.arr_datetime.strftime('%H:%M') }}</strong><br><span class="muted">{{ f.arr_datetime.strftime('%b %-d, %Y') }}</span></td>
                     <td>{{ f.status }}</td>
                 </tr>
                 {% endfor %}

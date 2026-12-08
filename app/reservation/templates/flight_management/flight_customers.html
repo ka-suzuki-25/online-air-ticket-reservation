@@ -10,8 +10,8 @@
     <h1>Customers on {{ flight.flight_number }}</h1>
     <p>
       {{ flight.dep_airport }} → {{ flight.arr_airport }}
-      · Departs {{ flight.dep_datetime.strftime('%Y-%m-%d %H:%M') }}
-      · Arrives {{ flight.arr_datetime.strftime('%Y-%m-%d %H:%M') }}
+      · Departs {{ flight.dep_datetime.strftime('%b %-d, %Y %H:%M') }}
+      · Arrives {{ flight.arr_datetime.strftime('%b %-d, %Y %H:%M') }}
       · {{ flight.status }}
     </p>
   </div>
@@ -32,7 +32,7 @@
           <td>{{ c.name }}</td>
           <td>{{ c.email }}</td>
           <td>${{ c.sold_price }}</td>
-          <td>{{ c.purchase_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>{{ c.purchase_datetime.strftime('%b %-d, %Y %H:%M') }}</td>
         </tr>
         {% endfor %}
       </tbody>
