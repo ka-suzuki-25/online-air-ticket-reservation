@@ -11,13 +11,19 @@ INSERT INTO Airport VALUES
 ('HND', 'Tokyo', 'Japan', 'international');
 
 INSERT INTO Airplane VALUES
-('Jet Blue', '1', 4, 'Airbus', 5),
+('Jet Blue', '1', 250, 'Airbus', 5),
 ('Jet Blue', '2', 200, 'Boeing', 8),
 ('Jet Blue', '3', 180, 'Airbus', 3),
 ('Delta Air Lines', '1', 220, 'Boeing', 6),
 ('Etihad Airways', '1', 300, 'Airbus', 2),
-('Jet Blue', '10', 3, 'Embraer', 4),
-('Jet Blue', '11', 2, 'Embraer', 6);
+('Jet Blue', '10', 9, 'Cessna', 4),
+('Jet Blue', '11', 9, 'Cessna', 6),
+('Delta Air Lines', '2', 180, 'Airbus', 4),
+('Delta Air Lines', '3', 160, 'Boeing', 10),
+('Delta Air Lines', '4', 76, 'Embraer', 7),
+('Etihad Airways', '2', 290, 'Boeing', 5),
+('Etihad Airways', '3', 350, 'Airbus', 3),
+('Etihad Airways', '4', 160, 'Airbus', 8);
 
 -- @soon is about 20 hours after this file is run. Tickets within 24 hours cannot be canceled.
 SET @soon = DATE_FORMAT(NOW() + INTERVAL 20 HOUR, '%Y-%m-%d %H:00:00');
@@ -233,7 +239,29 @@ INSERT INTO Ticket VALUES
 (2049, 'Etihad Airways', 'EY203', '2026-12-26 22:00:00', 'sofia@gmail.com', 980.00,
  'credit', '4000000000000002', 'Sofia Rossi', '2030-01-31', '2026-11-24 18:15:00'),
 (2050, 'Etihad Airways', 'EY203', '2026-12-26 22:00:00', 'lucas@gmail.com', 980.00,
- 'credit', '4242424242424242', 'Lucas Martin', '2029-07-31', '2026-12-05 10:05:00');
+ 'credit', '4242424242424242', 'Lucas Martin', '2029-07-31', '2026-12-05 10:05:00'),
+(2101, 'Jet Blue', 'B6501', '2027-01-05 09:00:00', 'david@gmail.com', 200.00,
+ 'credit', '4242424242424242', 'David Kim', '2029-04-30', '2026-12-03 10:20:00'),
+(2102, 'Jet Blue', 'B6501', '2027-01-05 09:00:00', 'emma@gmail.com', 200.00,
+ 'debit', '5555555555554444', 'Emma Brown', '2028-12-31', '2026-12-04 13:15:00'),
+(2103, 'Jet Blue', 'B6501', '2027-01-05 09:00:00', 'lucas@gmail.com', 200.00,
+ 'credit', '4242424242424242', 'Lucas Martin', '2029-07-31', '2026-12-05 19:40:00'),
+(2104, 'Jet Blue', 'B6501', '2027-01-05 09:00:00', 'noah@gmail.com', 200.00,
+ 'credit', '4012888888881881', 'Noah Davis', '2030-05-31', '2026-12-06 08:55:00'),
+(2105, 'Jet Blue', 'B6502', '2027-01-06 15:00:00', 'david@gmail.com', 180.00,
+ 'credit', '4242424242424242', 'David Kim', '2029-04-30', '2026-11-26 11:30:00'),
+(2106, 'Jet Blue', 'B6502', '2027-01-06 15:00:00', 'emma@gmail.com', 180.00,
+ 'debit', '5555555555554444', 'Emma Brown', '2028-12-31', '2026-11-28 15:00:00'),
+(2107, 'Jet Blue', 'B6502', '2027-01-06 15:00:00', 'ken@gmail.com', 180.00,
+ 'credit', '4012888888881881', 'Ken Sato', '2030-02-28', '2026-12-01 20:10:00'),
+(2108, 'Jet Blue', 'B6502', '2027-01-06 15:00:00', 'lucas@gmail.com', 180.00,
+ 'credit', '4242424242424242', 'Lucas Martin', '2029-07-31', '2026-12-03 09:25:00'),
+(2109, 'Jet Blue', 'B6502', '2027-01-06 15:00:00', 'mia@gmail.com', 225.00,
+ 'debit', '5555555555554444', 'Mia Johnson', '2028-10-31', '2026-12-06 12:45:00'),
+(2110, 'Jet Blue', 'B6502', '2027-01-06 15:00:00', 'noah@gmail.com', 225.00,
+ 'credit', '4012888888881881', 'Noah Davis', '2030-05-31', '2026-12-07 08:30:00'),
+(2111, 'Jet Blue', 'B6502', '2027-01-06 15:00:00', 'olivia@gmail.com', 225.00,
+ 'credit', '4111111111111111', 'Olivia Wilson', '2029-03-31', '2026-12-07 14:05:00');
 
  INSERT INTO Review VALUES
 ('alice@gmail.com', 'Jet Blue', 'B6102', '2026-10-05 14:00:00', 4.5, 'The flight was smooth and the staff were helpful.'),
