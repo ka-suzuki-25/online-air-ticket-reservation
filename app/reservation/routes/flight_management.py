@@ -78,7 +78,7 @@ def create_flight():
                 "SELECT name, city FROM Airport ORDER BY name",
             )
     airplanes = query(
-                "SELECT airplane_id, num_seats FROM Airplane WHERE airline_name = %s ORDER BY airplane_id",
+                "SELECT airplane_id, manufacturer, num_seats FROM Airplane WHERE airline_name = %s ORDER BY airplane_id",
                 (airline,)
             )
 
