@@ -108,6 +108,8 @@ def purchase():
         error = None
         if flight["dep_datetime"] <= datetime.now():
             error = "That flight has already departed."
+        elif flight["status"] == "canceled":
+            error = "That flight has been canceled."
         elif card_type not in ("credit", "debit"):
             error = "Choose credit or debit."
         elif not card_number.isdigit() or not (12 <= len(card_number) <= 19):
