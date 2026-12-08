@@ -81,9 +81,14 @@ def frequent_customers():
           FROM Customer AS c
           JOIN Ticket AS t
             ON t.customer_email = c.email
+          JOIN Flight AS f
+            ON f.airline_name  = t.airline_name
+            AND f.flight_number = t.flight_number
+            AND f.dep_datetime  = t.dep_datetime
          WHERE t.airline_name = %s
            AND t.dep_datetime >= NOW() - INTERVAL 1 YEAR
            AND t.dep_datetime <= NOW()
+           AND f.status != 'canceled'
          GROUP BY c.email, c.name
          ORDER BY flight_count DESC, c.name ASC
          LIMIT 10
