@@ -24,8 +24,8 @@
           <td>{{ f.flight_number }}</td>
           <td>{{ f.dep_airport }}</td>
           <td>{{ f.arr_airport }}</td>
-          <td>{{ f.dep_datetime }}</td>
-          <td>{{ f.arr_datetime }}</td>
+          <td><strong>{{ f.dep_datetime.strftime('%H:%M') }}</strong><br><span class="muted">{{ f.dep_datetime.strftime('%b %-d, %Y') }}</span></td>
+          <td><strong>{{ f.arr_datetime.strftime('%H:%M') }}</strong><br><span class="muted">{{ f.arr_datetime.strftime('%b %-d, %Y') }}</span></td>
           <td>{{ f.status }}</td>
           <td>
             <form class="inline-form" method="post">

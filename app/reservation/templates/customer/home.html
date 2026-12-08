@@ -39,7 +39,7 @@
           <td>{{ t.flight_number }}</td>
           <td>{{ t.dep_airport }}</td>
           <td>{{ t.arr_airport }}</td>
-          <td>{{ t.dep_datetime }}</td>
+          <td><strong>{{ t.dep_datetime.strftime('%H:%M') }}</strong><br><span class="muted">{{ t.dep_datetime.strftime('%b %-d, %Y') }}</span></td>
           <td>{{ t.status }}</td>
           <td>${{ t.sold_price }}</td>
         </tr>
