@@ -39,7 +39,9 @@ def search_flights(source="", destination="", dep_date="", future_only=True):
     where, args = [], []
 
     if future_only:
+        # only flights that can still be booked: not departed, not canceled
         where.append("f.dep_datetime > NOW()")
+        where.append("f.status <> 'canceled'")
     if source:
         where.append("(f.dep_airport LIKE %s OR dep.city LIKE %s)")
         args += ["%" + source + "%"] * 2
