@@ -1,7 +1,8 @@
 services:
   app:
     build: ./app
-    ports: 
+    command: flask --app reservation run --host=0.0.0.0 --port=5001 --debug
+    ports:
       - "127.0.0.1:5001:5001"
     volumes:
       - ./app:/app

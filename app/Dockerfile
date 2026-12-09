@@ -9,4 +9,4 @@ COPY . .
 
 EXPOSE 5001
 
-CMD ["flask", "--app", "reservation", "run", "--host=0.0.0.0", "--port=5001", "--debug"]
+CMD gunicorn -b 0.0.0.0:${PORT:-5001} "reservation:create_app()"

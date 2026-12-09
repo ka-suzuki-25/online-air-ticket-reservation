@@ -14,6 +14,9 @@ def get_db():
             password=os.environ["MYSQL_PASSWORD"],
             database=os.environ["MYSQL_DATABASE"],
             cursorclass=pymysql.cursors.DictCursor,
+            # Cloud databases such as TiDB Cloud need SSL. Set MYSQL_SSL=true there.
+            ssl=({"ca": "/etc/ssl/certs/ca-certificates.crt"}
+                 if os.environ.get("MYSQL_SSL") == "true" else None),
         )
     return g.db
 
