@@ -1,10 +1,5 @@
-"""Staff: reports about their airline.
-
-  6. View flight ratings
-  7. View frequent customers, and the flights one customer has taken
-  8. View reports (tickets sold), shown on the revenue page
-  9. View earned revenue
-"""
+"""Use cases: Airline Staff
+View flight ratings, frequent customers, reports, Earned Revenue"""
 from datetime import date, timedelta
 
 from flask import (Blueprint, flash, redirect, render_template, request,

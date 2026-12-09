@@ -1,3 +1,5 @@
+"""Use cases: Home page / Customer / Airline Staff
+Register, Login, Logout"""
 import re
 import functools
 import hashlib

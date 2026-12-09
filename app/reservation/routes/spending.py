@@ -1,4 +1,5 @@
-
+"""Use case: Customer
+Track My Spending"""
 from datetime import date, datetime, timedelta
 
 from flask import (
@@ -92,7 +93,7 @@ def get_spending_data(customer_email, start_date, end_date):
 @bp.route("/", methods=["GET"])
 @customer_required
 def dashboard():
-    """#11 Display the customer's spending dashboard."""
+    """Display the customer's spending dashboard."""
 
     customer = query(
         "SELECT email, name FROM Customer WHERE email = %s",

@@ -1,3 +1,5 @@
+"""Use case: Airline Staff
+Add a new airport in the system"""
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from .auth import staff_required
