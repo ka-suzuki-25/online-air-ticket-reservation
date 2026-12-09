@@ -1,10 +1,5 @@
-"""Customer home page (My Account).
-
-  #5  Customer home page
-
-Bookings (#6, #8, #9) are in bookings.py. Flight search (#7) is the public
-search in public.py, which shows Purchase buttons to logged-in customers.
-"""
+"""Customer home page (My Account)
+Links to the customer use cases"""
 from flask import Blueprint, render_template, session
 
 from .auth import customer_required
@@ -13,7 +8,7 @@ from ..sql import query
 bp = Blueprint("customer", __name__, url_prefix="/customer")
 
 
-# ----------------------------------------------------------------- #5 home
+# ------------------------------------------------------------------------ home
 @bp.route("/")
 @customer_required
 def home():

@@ -1,9 +1,5 @@
-"""Bookings: a customer's tickets.
-
-  #6  View My Flights
-  #8  Purchase tickets
-  #9  Cancel Trip
-"""
+"""Use cases: Customer
+View My Flights, Purchase tickets, Cancel Trip"""
 from datetime import datetime
 
 from flask import (Blueprint, flash, redirect, render_template, request,
@@ -17,7 +13,7 @@ from ..sql import query
 bp = Blueprint("bookings", __name__, url_prefix="/bookings")
 
 
-# ------------------------------------------------------------ #6 my flights
+# ------------------------------------------------- View My Flights
 @bp.route("/my-flights")
 @customer_required
 def my_flights():
@@ -73,7 +69,7 @@ def my_flights():
                            source=source, destination=destination)
 
 
-# ------------------------------------------------------------- #8 purchase
+# ------------------------------------------------ Purchase tickets
 @bp.route("/purchase", methods=("GET", "POST"))
 @customer_required
 def purchase():
@@ -211,7 +207,7 @@ def _buy(email, flight, price, card_type, card_number, name_on_card,
         return "The purchase could not be completed. Please try again."
 
 
-# --------------------------------------------------------------- #9 cancel
+# ----------------------------------------------------- Cancel Trip
 @bp.route("/cancel", methods=("POST",))
 @customer_required
 def cancel():

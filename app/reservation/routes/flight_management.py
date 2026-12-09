@@ -1,10 +1,5 @@
-"""Staff: manage their airline's flights.
-
-  1. View flights: customers of one flight (the flight list is on the
-     Staff Portal, staff.py)
-  2. Create new flights
-  3. Change status of flights
-"""
+"""Use cases: Airline Staff
+View flights(customers of one flight), Create new flights, Change Status of flights"""
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
@@ -78,7 +73,7 @@ def create_flight():
                 "SELECT name, city FROM Airport ORDER BY name",
             )
     airplanes = query(
-                "SELECT airplane_id, num_seats FROM Airplane WHERE airline_name = %s ORDER BY airplane_id",
+                "SELECT airplane_id, manufacturer, num_seats FROM Airplane WHERE airline_name = %s ORDER BY airplane_id",
                 (airline,)
             )
 

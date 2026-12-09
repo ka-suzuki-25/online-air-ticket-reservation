@@ -1,4 +1,5 @@
-
+"""Use case: Customer
+Give Ratings and Comment on previous flights"""
 from flask import (
     Blueprint,
     render_template,
@@ -69,7 +70,7 @@ def previous_flights():
 @bp.route("/submit", methods=["POST"])
 @customer_required
 def submit_review():
-    """#10 Rate and comment on a previous flight."""
+    """Rate and comment on a previous flight."""
 
     email = session["username"]
 

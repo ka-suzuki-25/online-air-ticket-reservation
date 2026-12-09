@@ -1,7 +1,5 @@
-"""Use case #1 - View Public Info.
-
-Anyone, logged in or not, can search future flights and check flight status.
-"""
+"""Use cases: Home page / Customer
+View Public Info, Search for flights"""
 from flask import Blueprint, render_template, request
 from ..flights import current_price, flight_status, search_flights, seats_left
 

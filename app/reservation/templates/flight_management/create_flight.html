@@ -67,7 +67,7 @@
                     {% for p in airplanes %}
                     <option value="{{ p.airplane_id }}"
                             {% if request.form.get('airplane_id') == p.airplane_id|string %}selected{% endif %}>
-                        {{ p.airplane_id }} ({{ p.num_seats }} seats)
+                        Airplane {{ p.airplane_id }} – {{ p.manufacturer }}, {{ p.num_seats }} seats
                     </option>
                     {% endfor %}
                 </select>

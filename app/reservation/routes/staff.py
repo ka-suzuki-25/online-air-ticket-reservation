@@ -1,15 +1,5 @@
-"""Staff Portal (the Staff area's entry point).
-
-  1. View flights: the portal lists the airline's flights. By default it shows
-     the next 30 days; the filter form can show current/future/past flights by
-     date range, source and destination.
-
-Other staff features live in their own files:
-  flight_management.py  flight customers, change status (create flights later)
-  airplane.py           add airplane
-  airport.py            add airport
-  reports.py            flight ratings (frequent customers, reports, revenue later)
-"""
+"""Use case: Airline Staff
+View flights(the airline's flights for the next 30 days, or filtered by date range, source and destination)"""
 from datetime import date, datetime, timedelta
 from flask import Blueprint, flash, render_template, request, session
 
